@@ -254,7 +254,7 @@ fi
 # their doc comments.
 hits=""
 for p in $(grep -oE '^    var [a-zA-Z]+' Sources/Data/AppPreferences.swift | awk '{print $2}'); do
-    case "$p" in allowScreenshots|confirmExit) continue ;; esac
+    case "$p" in allowScreenshots|confirmExit|terminalHideStatusBar) continue ;; esac
     n=$(grep -rnE "\\.$p\\b" --include='*.swift' Sources/ \
         | grep -vE 'Sources/Data/(AppPreferences|BackupArchive|BackupService)\.swift|Sources/Features/Settings/SettingsScreen\.swift' \
         | wc -l)

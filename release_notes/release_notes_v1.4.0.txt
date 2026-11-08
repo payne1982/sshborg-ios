@@ -1,0 +1,60 @@
+<en-US>
+• The host list now shows when you last connected to each host.
+• A mosh session can outlive a lost network for as long as you choose, up to a day, and costs less battery while out of contact.
+• The backup now carries the terminal and file browser settings it had been missing.
+• The keyboard no longer stays up over the lock screen.
+</en-US>
+<it-IT>
+• La lista degli host mostra quando ti sei collegato l'ultima volta a ciascuno.
+• Una sessione mosh può sopravvivere alla perdita di rete per il tempo che scegli, fino a un giorno, e consuma meno batteria mentre il contatto manca.
+• Il backup include le impostazioni del terminale e del file manager che gli mancavano.
+• La tastiera non resta più alzata sulla schermata di blocco.
+</it-IT>
+<de-DE>
+• Die Hostliste zeigt jetzt, wann Sie sich zuletzt mit jedem Host verbunden haben.
+• Eine mosh-Sitzung übersteht den Verlust des Netzes so lange, wie Sie wählen, bis zu einem Tag, und verbraucht ohne Kontakt weniger Akku.
+• Das Backup enthält jetzt die Terminal- und Dateimanager-Einstellungen, die ihm fehlten.
+• Die Tastatur bleibt nicht mehr über dem Sperrbildschirm stehen.
+</de-DE>
+<es-ES>
+• La lista de hosts muestra ahora cuándo te conectaste por última vez a cada uno.
+• Una sesión mosh sobrevive a la pérdida de red el tiempo que elijas, hasta un día, y consume menos batería mientras no hay contacto.
+• La copia de seguridad incluye ahora los ajustes del terminal y del gestor de archivos que le faltaban.
+• El teclado ya no se queda abierto sobre la pantalla de bloqueo.
+</es-ES>
+<fr-FR>
+• La liste des hôtes indique quand vous vous êtes connecté à chaque hôte.
+• Une session mosh survit à la perte du réseau le temps que vous voulez, jusqu'à un jour, et consomme moins de batterie hors contact.
+• La sauvegarde contient les réglages du terminal et du gestionnaire de fichiers qui lui manquaient.
+• Le clavier ne reste plus affiché sur l'écran de verrouillage.
+</fr-FR>
+<pt-PT>
+• A lista de hosts mostra agora quando se ligou pela última vez a cada um.
+• Uma sessão mosh sobrevive à perda de rede o tempo que escolher, até um dia, e consome menos bateria enquanto não há contacto.
+• A cópia de segurança inclui agora as definições do terminal e do gestor de ficheiros que lhe faltavam.
+• O teclado já não fica aberto sobre o ecrã de bloqueio.
+</pt-PT>
+<uk>
+• Список хостів тепер показує, коли ви востаннє підключалися до кожного.
+• Сеанс mosh переживає втрату мережі стільки, скільки ви виберете, до доби, і витрачає менше заряду, поки зв'язку немає.
+• Резервна копія тепер містить параметри термінала та файлового менеджера, яких у ній не було.
+• Клавіатура більше не залишається відкритою над екраном блокування.
+</uk>
+<ru-RU>
+• Список хостов теперь показывает, когда вы подключались к каждому в последний раз.
+• Сеанс mosh переживает потерю сети столько, сколько вы выберете, до суток, и расходует меньше заряда, пока связи нет.
+• Резервная копия теперь включает параметры терминала и файлового менеджера, которых в ней не было.
+• Клавиатура больше не остаётся открытой над экраном блокировки.
+</ru-RU>
+<zh-CN>
+• 主机列表现在会显示上次连接每台主机的时间。
+• mosh 会话可以按你设定的时长在断网后继续存活，最长一天；失去联系期间也更省电。
+• 配置备份现在包含了此前缺少的终端与文件管理器设置。
+• 锁屏上的键盘不再保持弹出状态。
+</zh-CN>
+<ja-JP>
+• ホスト一覧に、各ホストへ最後に接続した時期が表示されます。
+• mosh のセッションは、選んだ時間だけネットワークを失っても生き続けます（最長 1 日）。接続が途切れている間の電池消耗も減りました。
+• 設定のバックアップに、これまで含まれていなかった端末とファイルマネージャーの設定が加わりました。
+• ロック画面でキーボードが出たままになりません。
+</ja-JP>

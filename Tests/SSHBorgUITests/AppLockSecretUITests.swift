@@ -65,19 +65,49 @@ final class AppLockSecretUITests: XCTestCase {
         // Away and back: locked, and the cover asks for the PIN rather than Face ID.
         app.terminate()
         app = launch(resetting: false)
-        let entry = app.secureTextFields["lock-secret-field"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10), "the app came back without asking for the PIN")
+        // The keypad of its own since 1.4.0, as on Android: keys on the cover,
+        // and no keyboard at all.
+        let one = app.buttons["pin-key-1"].firstMatch
+        XCTAssertTrue(one.waitForExistence(timeout: 10), "the app came back without the PIN keypad")
         attach(named: "40-locked", app)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard came up over the PIN keypad")
 
-        entry.tap()
-        entry.typeText("0000")
-        app.buttons["Unlock"].firstMatch.tap()
+        type("0000", in: app)
+        attach(named: "41-typed", app)
+        app.buttons["pin-key-unlock"].firstMatch.tap()
         let wrong = app.staticTexts["Incorrect — try again"].firstMatch
         XCTAssertTrue(wrong.waitForExistence(timeout: 10), "a wrong PIN was not refused out loud")
 
-        entry.tap()
-        entry.typeText(pin)
-        app.buttons["Unlock"].firstMatch.tap()
+        // Sideways, where the keypad stands beside the title: every key has to
+        // be on screen and reachable, the bottom row included.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let unlock = app.buttons["pin-key-unlock"].firstMatch
+        XCTAssertTrue(unlock.waitForExistence(timeout: 5))
+        // The rotation animates: a shot taken at once caught the screen half
+        // turned, with the keypad outside the picture.
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(unlock.isHittable, "the unlock key cannot be reached in landscape")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(unlock.frame), "the unlock key is off screen in landscape")
+        // Side by side, which is the point of the landscape arrangement: the
+        // keypad to the right of the title, and the whole of it on screen. Read
+        // as numbers, because neither `app.screenshot()` nor the screen's own
+        // picture comes out right on this simulator turned sideways: both are
+        // rotated and cropped, with the keypad cut off.
+        let title = app.staticTexts["Unlock SSHBorg"].firstMatch
+        let window = app.windows.firstMatch.frame
+        print("LANDSCAPE window=\(window) title=\(title.frame) key1=\(one.frame) unlock=\(unlock.frame)")
+        XCTAssertGreaterThan(window.width, window.height, "the window did not turn")
+        XCTAssertGreaterThan(one.frame.minX, title.frame.maxX, "the keypad is not beside the title")
+        XCTAssertTrue(window.contains(one.frame), "the top row of keys is off screen")
+        attach(named: "42-landscape", app)
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 1)
+
+        // A digit typed and taken back leaves nothing behind.
+        app.buttons["pin-key-9"].firstMatch.tap()
+        app.buttons["pin-key-delete"].firstMatch.tap()
+        type(pin, in: app)
+        unlock.tap()
         XCTAssertTrue(app.buttons["Settings"].firstMatch.waitForExistence(timeout: 10), "the right PIN did not open the app")
 
         // Taking the lock off asks for the PIN first, or the picker is the way round the lock.
@@ -115,6 +145,12 @@ final class AppLockSecretUITests: XCTestCase {
             list.swipeUp(velocity: .slow)
         }
         return picker
+    }
+
+    private func type(_ digits: String, in app: XCUIApplication) {
+        for digit in digits {
+            app.buttons["pin-key-\(digit)"].firstMatch.tap()
+        }
     }
 
     private func attach(named name: String, _ app: XCUIApplication) {

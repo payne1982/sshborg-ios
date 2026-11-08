@@ -195,6 +195,14 @@ final class MoshTransport {
     private var pendingDataAck = false
 
     private var lastHeard: MoshTime = 0
+
+    /// When the person last did something, which is a reason to probe again at
+    /// full rate even though nothing has answered. Taken from the user stream's
+    /// count changing, since the loop ticks after every event, or from
+    /// ``personIsBack(now:)``. See ``ackInterval(now:)``.
+    private var lastUserAction: MoshTime = 0
+    private var knownUserCount: UInt64?
+
     private var lastRoundTrip: MoshTime = 0
     private var nextAckTime: MoshTime = 0
     private var nextSendTime: MoshTime = MoshTransport.never
@@ -218,6 +226,20 @@ final class MoshTransport {
     func type(_ bytes: Data) { user.type(bytes) }
 
     func resize(width: Int, height: Int) { user.resize(width: width, height: height) }
+
+    /// The app is back on screen: the heartbeat returns to its full rate, and
+    /// the next one goes now.
+    ///
+    /// Android leaves this for later, because a keystroke resets the back-off
+    /// there too. Here it is the case that matters most: iOS suspends the app
+    /// when it leaves the screen, so coming back after a long time away is how a
+    /// mosh session is usually resumed, and the back-off has always reached its
+    /// minute by then. Without this, a first probe lost to a radio still waking
+    /// up would cost a minute of a screen that does not answer.
+    func personIsBack(now: MoshTime) {
+        lastUserAction = now
+        nextAckTime = min(nextAckTime, now)
+    }
 
     /// Begins the closing handshake: from here on every packet claims the
     /// shutdown state number, and the session is over when the server
@@ -449,6 +471,11 @@ final class MoshTransport {
         updateAssumedReceiver(now: now)
         user.dropThrough(sent[0].actionCount)
 
+        if user.count != knownUserCount {
+            knownUserCount = user.count
+            lastUserAction = now
+        }
+
         if pendingDataAck, nextAckTime > now + Self.ackDelay { nextAckTime = now + Self.ackDelay }
 
         let last = sent[sent.count - 1]
@@ -508,7 +535,7 @@ final class MoshTransport {
 
         let datagrams = try sendInFragments(diff: diff, number: number, now: now)
         assumedReceiver = sent.count - 1
-        nextAckTime = now + Self.ackInterval
+        nextAckTime = now + ackInterval(now: now)
         nextSendTime = Self.never
         mindelayClock = Self.never
         return datagrams
@@ -518,9 +545,31 @@ final class MoshTransport {
         let number = shutdownInProgress ? Self.shutdownNumber : sent[sent.count - 1].number + 1
         addSentState(SentState(timestamp: now, number: number, actionCount: user.count))
         let datagrams = try sendInFragments(diff: Data(), number: number, now: now)
-        nextAckTime = now + Self.ackInterval
+        nextAckTime = now + ackInterval(now: now)
         nextSendTime = Self.never
         return datagrams
+    }
+
+    /// How long until the next heartbeat, given how long it is since anything
+    /// happened. Android's back-off, as `c3070dc` has it.
+    ///
+    /// ``ackInterval`` is mosh's own figure and the right one for a session in
+    /// use: it tells the server we are here, and it holds the NAT mapping open
+    /// on the way. An idle session that is still answered keeps it.
+    ///
+    /// While **nothing is coming back**, three seconds buys nothing: the server
+    /// cannot be told anything, and all a probe can still do is notice the
+    /// network returning. So it slows to an eighth of however long the silence
+    /// has lasted, up to ``maximumAckInterval``: a minute into an outage it
+    /// probes every eight seconds, eight minutes in every minute, and an hour
+    /// costs 86 packets instead of 1200. That is what makes a session allowed
+    /// to last hours affordable. Anything the person does resets it.
+    private func ackInterval(now: MoshTime) -> MoshTime {
+        // Nothing has ever answered: first contact, not an outage, and given up
+        // on in seconds rather than backed off from.
+        guard lastHeard != 0 else { return Self.ackInterval }
+        let quiet = now - max(lastHeard, lastUserAction)
+        return min(max(quiet / Self.backoffShare, Self.ackInterval), Self.maximumAckInterval)
     }
 
     private func sendInFragments(diff: Data, number: UInt64, now: MoshTime) throws -> [Data] {
@@ -608,6 +657,13 @@ final class MoshTransport {
     static let sendMinDelay: MoshTime = 8
     static let ackDelay: MoshTime = 100
     static let ackInterval: MoshTime = 3_000
+
+    /// The slowest the heartbeat gets while nothing answers. See
+    /// ``ackInterval(now:)``.
+    static let maximumAckInterval: MoshTime = 60_000
+
+    /// The share of the silence the heartbeat is allowed to cost.
+    static let backoffShare: MoshTime = 8
     static let activeRetryTimeout: MoshTime = 10_000
     static let portHopInterval: MoshTime = 10_000
     static let shutdownRetries = 16

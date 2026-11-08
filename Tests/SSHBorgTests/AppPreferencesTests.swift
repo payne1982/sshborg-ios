@@ -20,16 +20,61 @@ final class AppPreferencesTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    /// The auto-hiding title bar is stored, read and honoured, but it is
-    /// deliberately absent from the settings backup, because Android's backup
-    /// does not carry it either. A file written on one phone has to mean the
-    /// same thing on the other; this fails if someone adds it on one side only.
-    func testTheTitleBarSettingIsNotInTheBackup() {
+    /// The auto-hiding title bar travels since 1.4.0, as on Android since
+    /// `687bfb9`. It was out while Android left it out; Android found that was
+    /// an accident.
+    func testTheTitleBarSettingIsInTheBackup() {
         preferences.terminalBarAutoHide = false
-        XCTAssertNil(preferences.exportSettings()["terminal_bar_auto_hide"])
+        XCTAssertEqual(preferences.exportSettings()["terminal_bar_auto_hide"] as? Bool, false)
 
         preferences.importSettings(["terminal_bar_auto_hide": true])
-        XCTAssertFalse(preferences.terminalBarAutoHide)
+        XCTAssertTrue(preferences.terminalBarAutoHide)
+    }
+
+    /// Android's question, asked of every key this class stores: is it in the
+    /// backup, or on the list of keys left out on purpose? Three settings went
+    /// several releases without travelling on Android before anyone asked.
+    /// Adding a preference and forgetting the backup turns this red.
+    func testEveryStoredKeyIsExportedOrLeftOutOnPurpose() {
+        let exported = Set(preferences.exportSettings().keys)
+        let leftOut = AppPreferences.keysLeftOutOfTheBackup
+
+        XCTAssertEqual(
+            AppPreferences.storedKeys.subtracting(exported).subtracting(leftOut), [],
+            "stored, but neither exported nor left out on purpose"
+        )
+        XCTAssertEqual(leftOut.intersection(exported), [], "left out, and exported anyway")
+        XCTAssertEqual(leftOut.subtracting(AppPreferences.storedKeys), [], "a stale name on the left-out list")
+    }
+
+    /// The backup file is written by ``BackupService`` through
+    /// ``BackupArchive/Settings``, a second list of the same keys. It has to
+    /// say exactly what ``AppPreferences/exportSettings()`` says.
+    func testTheBackupFileCarriesTheSameKeysAsTheExport() async throws {
+        let database = try AppDatabase.makeInMemory()
+        let service = BackupService(
+            hosts: HostRepository(database),
+            groups: HostGroupRepository(database),
+            keys: SSHKeyRepository(database),
+            preferences: preferences
+        )
+        let data = try await service.export().jsonData()
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let settings = try XCTUnwrap(root["settings"] as? [String: Any])
+
+        XCTAssertEqual(Set(settings.keys), Set(preferences.exportSettings().keys))
+    }
+
+    /// One hour is the floor and the default, a day the ceiling: a stored or
+    /// hand-edited value outside them is brought back inside.
+    func testTheMoshSessionTimeoutIsClamped() {
+        XCTAssertEqual(preferences.moshSessionMinutes, 60)
+        preferences.moshSessionMinutes = 5
+        XCTAssertEqual(preferences.moshSessionMinutes, 60)
+        preferences.moshSessionMinutes = 480
+        XCTAssertEqual(preferences.moshSessionMinutes, 480)
+        preferences.moshSessionMinutes = 100_000
+        XCTAssertEqual(preferences.moshSessionMinutes, 24 * 60)
     }
 
     /// These defaults are part of the cross-platform contract: a fresh install
@@ -52,6 +97,8 @@ final class AppPreferencesTests: XCTestCase {
         XCTAssertTrue(preferences.historySuggestions)
         XCTAssertFalse(preferences.suggestionsBarSticky)
         XCTAssertTrue(preferences.sftpSortDirsFirst)
+        XCTAssertEqual(preferences.moshSessionMinutes, 60)
+        XCTAssertFalse(preferences.terminalHideStatusBar)
         XCTAssertFalse(preferences.securityReminderDismissed)
         XCTAssertFalse(preferences.privacyPolicyAccepted)
         XCTAssertEqual(preferences.extraBarSelectedID, ExtraBarPresets.standardID)
@@ -88,7 +135,12 @@ final class AppPreferencesTests: XCTestCase {
 
     func testScrollbackAndTimeoutAreClamped() {
         preferences.scrollbackLines = 0
-        XCTAssertEqual(preferences.scrollbackLines, 1)
+        XCTAssertEqual(preferences.scrollbackLines, 100)
+
+        // What a backup could ask for before Android's `2fbe933`: two billion
+        // lines, spent the moment a terminal opens.
+        preferences.scrollbackLines = Int(Int32.max)
+        XCTAssertEqual(preferences.scrollbackLines, 50_000)
 
         preferences.lockTimeoutSeconds = -5
         XCTAssertEqual(preferences.lockTimeoutSeconds, 0)
@@ -116,6 +168,11 @@ final class AppPreferencesTests: XCTestCase {
                 "host_sort_mode",
                 "extra_bar_selected",
                 "extra_bar_custom",
+                "extra_keys_bar_pinned",
+                "mosh_session_minutes",
+                "terminal_bar_auto_hide",
+                "terminal_hide_status_bar",
+                "sftp_sort_dirs_first",
             ]
         )
     }
@@ -142,6 +199,10 @@ final class AppPreferencesTests: XCTestCase {
         preferences.historySuggestions = false
         preferences.suggestionsBarSticky = true
         preferences.doubleTapAction = .tabTwice
+        preferences.moshSessionMinutes = 240
+        preferences.terminalBarAutoHide = false
+        preferences.terminalHideStatusBar = true
+        preferences.sftpSortDirsFirst = false
 
         let exported = preferences.exportSettings()
 
@@ -159,6 +220,10 @@ final class AppPreferencesTests: XCTestCase {
         XCTAssertFalse(fresh.historySuggestions)
         XCTAssertTrue(fresh.suggestionsBarSticky)
         XCTAssertEqual(fresh.doubleTapAction, .tabTwice)
+        XCTAssertEqual(fresh.moshSessionMinutes, 240)
+        XCTAssertFalse(fresh.terminalBarAutoHide)
+        XCTAssertTrue(fresh.terminalHideStatusBar)
+        XCTAssertFalse(fresh.sftpSortDirsFirst)
     }
 
     // MARK: - The extra-key bar
@@ -273,7 +338,7 @@ final class AppPreferencesTests: XCTestCase {
         ])
 
         XCTAssertEqual(preferences.terminalFontSize, AppPreferences.Limits.maxTerminalFontSize)
-        XCTAssertEqual(preferences.scrollbackLines, 1)
+        XCTAssertEqual(preferences.scrollbackLines, AppPreferences.Limits.minScrollbackLines)
         XCTAssertEqual(preferences.lockTimeoutSeconds, 0)
         XCTAssertEqual(preferences.nightMode, .followSystem)
         XCTAssertEqual(preferences.terminalColorScheme, .dark)

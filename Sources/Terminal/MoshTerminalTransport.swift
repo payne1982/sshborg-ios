@@ -89,16 +89,16 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
     /// - Parameters:
     ///   - handover: what `mosh-server` printed — where to talk UDP, and the key.
     ///   - silenceLimit: how long to keep trying while nothing at all comes back,
-    ///     before calling the session lost. Not the server's own patience, which
-    ///     is set when it is started and is deliberately much larger so that a
-    ///     server forgotten by a killed app does not hold a shell for ever. This
-    ///     is ours, and it is a compromise with something the app does not have
-    ///     yet: mosh's own client shows a "contact lost" line and goes on trying
-    ///     indefinitely, and until there is somewhere to say that, a terminal
-    ///     that cannot be reached is a photograph with nothing to explain it. So
-    ///     we stay patient for long enough to cover what mosh is for — a tunnel,
-    ///     a lift, a change of network, a phone in a pocket — and after that we
-    ///     say so rather than go on showing a screen that is nobody's.
+    ///     before calling the session lost. The caller derives it from the one
+    ///     figure a person sets, how long the *server* keeps the session, and it
+    ///     always comes out five minutes short of that: ``MoshPatience`` holds
+    ///     the arithmetic. Short of it because the server holds the shell, and
+    ///     outliving it would mean saying "still trying" about something that
+    ///     has already exited.
+    ///
+    ///     Why a limit at all, rather than mosh's own client trying for ever:
+    ///     past it a screen is no longer anybody's. The terminal says how long
+    ///     contact has been lost until then.
     ///   - apply: where host bytes go, on the main actor.
     init(
         handover: MoshHandover,
@@ -145,6 +145,12 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
     func resize(columns: Int, rows: Int) {
         guard isConnected else { return }
         mailbox.post(.resized(columns: columns, rows: rows))
+    }
+
+    /// The app is on screen again. See ``MoshTransport/personIsBack(now:)``.
+    func personIsBack() {
+        guard isConnected else { return }
+        mailbox.post(.personIsBack)
     }
 
     /// Waits for the session to end. The bytes do not come through here — they
@@ -386,6 +392,8 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
                         report(outOfContact: 0)
                         firstContact.settle(true)
                     }
+                case .personIsBack:
+                    mosh.personIsBack(now: now)
                 case .goodbye:
                     closing = true
                 }
@@ -568,6 +576,7 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
         case typed(Data)
         case resized(columns: Int, rows: Int)
         case datagram(Data)
+        case personIsBack
         case goodbye
     }
 
@@ -744,8 +753,10 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
     /// How long a session with no answer at all is given before it is a failure.
     static let firstContactTimeout: TimeInterval = 10
 
-    /// How long a session hears nothing before it is called lost.
-    static let silenceLimit: MoshTime = 30 * 60 * 1000
+    /// How long a session hears nothing before it is called lost, for callers
+    /// that do not ask the setting: the tests, mostly. What ``MoshPatience``
+    /// derives from the default hour.
+    static let silenceLimit: MoshTime = MoshPatience.clientMilliseconds(MoshPatience.defaultMinutes)
 
     /// How long ``close()`` waits for the server to acknowledge the goodbye.
     static let closeGrace: MoshTime = 1_000

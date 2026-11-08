@@ -154,6 +154,22 @@ struct SettingsScreen: View {
                 }
             }
 
+            // How long a mosh session outlives its network, where Android has
+            // it: after the scrollback. The figure is the server's, because that
+            // is the one with a cost, a shell kept alive on somebody's host; the
+            // client's own patience is derived from it, five minutes shorter.
+            // The subtitle says no more than "server and client side", as on
+            // Android since `6f66d6f`: advice on choosing belongs in the guide.
+            Picker(selection: binding(\.moshSessionMinutes)) {
+                ForEach(MoshPatience.choices, id: \.self) { minutes in
+                    Text(verbatim: Plural.string("settings_mosh_patience_hours", count: minutes / 60))
+                        .tag(minutes)
+                }
+            } label: {
+                Text(.settingsMoshPatienceTitle)
+                Text(.settingsMoshPatienceSubtitle)
+            }
+
             Toggle(isOn: binding(\.invertTerminalScroll)) {
                 Text(.settingsInvertScrollTitle)
                 Text(.settingsInvertScrollSubtitle)

@@ -19,15 +19,14 @@ enum MoshBootstrap {
     static let defaultProgram = "mosh-server"
 
     /// How long the server waits for a client that has gone before giving up
-    /// its shell.
+    /// its shell, when the caller does not say: the setting's default hour.
     ///
-    /// Deliberately far above mosh's own default, and for a reason Android met
-    /// in Doze and we meet worse: iOS suspends the process within about thirty
-    /// seconds of the app leaving the screen, and a session the user comes back
-    /// to an hour later is exactly the case mosh exists for. The client gives up
-    /// first, so this figure never decides when a session ends — only how long a
-    /// server the client has already written off keeps a shell on the host.
-    static let defaultNetworkTimeout = 3600
+    /// The app passes the setting, "Mosh session timeout", through
+    /// ``MoshPatience/serverSeconds(_:)``. It matters more here than on Android:
+    /// iOS suspends the process within about thirty seconds of the app leaving
+    /// the screen, and a session the user comes back to hours later is exactly
+    /// the case mosh exists for.
+    static let defaultNetworkTimeout = MoshPatience.serverSeconds(MoshPatience.defaultMinutes)
 
     /// Why a mosh session could not be started.
     ///

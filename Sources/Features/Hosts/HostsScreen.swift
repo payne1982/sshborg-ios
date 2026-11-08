@@ -570,9 +570,34 @@ private struct HostRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(host.label)
-                Text(verbatim: "\(host.username)@\(host.hostname):\(String(host.port))")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                // When the host was last connected shares the address's line,
+                // as on Android since `aec5c8b`: a line of its own made every
+                // row taller for a fact nobody reads twice. The address is the
+                // one that gives way when the width runs out, since the name
+                // above already says which host this is; the time keeps its
+                // own width and is never the part that is cut.
+                HStack(spacing: 0) {
+                    Text(verbatim: "\(host.username)@\(host.hostname):\(String(host.port))")
+                        .font(.caption.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    // A host that has never been connected says nothing,
+                    // rather than "never": the address is the whole story.
+                    if let connected = host.lastConnectedDate {
+                        let phrase = LastSeen.phrase(for: connected)
+                        Text(verbatim: "  ·  \(phrase)")
+                            .font(.caption)
+                            .lineLimit(1)
+                            .fixedSize()
+                            // On screen the address supplies the context a bare
+                            // "3 days ago" lacks; read aloud, it is the sentence.
+                            .accessibilityLabel(
+                                String(localized: .hostLastConnected)
+                                    .replacingOccurrences(of: "%1$@", with: phrase)
+                            )
+                    }
+                }
+                .foregroundStyle(.secondary)
             }
 
             Spacer()

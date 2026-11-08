@@ -98,6 +98,100 @@ final class MoshTransportTests: XCTestCase {
         XCTAssertEqual(transport.strayDatagrams, 0)
     }
 
+    // MARK: - The heartbeat backs off (Android's `c3070dc`)
+
+    /// One exchange, so that something has been heard: before that, silence is
+    /// first contact and is never backed off from.
+    private func handshake() throws {
+        _ = try transport.tick(now: 1_000)
+        try transport.onDatagram(server.emptyFrame(ack: 1), now: 1_050)
+    }
+
+    /// Drives the transport as the loop does, sleeping until `nextWakeup` and
+    /// ticking there, and returns the gaps between packets actually sent while
+    /// nothing answers.
+    private func gapsWhileNothingAnswers(from start: MoshTime, for span: MoshTime) throws -> [MoshTime] {
+        var gaps: [MoshTime] = []
+        var last = start
+        while last - start <= span, gaps.count < 500 {
+            let now = transport.nextWakeup
+            if try !transport.tick(now: now).isEmpty {
+                gaps.append(now - last)
+                last = now
+            }
+        }
+        return gaps
+    }
+
+    /// An hour of silence costs 86 packets where a flat three seconds costs
+    /// 1200: the number that makes a session allowed to last a day affordable.
+    /// The same figure Android's test asserts, from the same arithmetic.
+    func testTheHeartbeatBacksOffWhileNothingAnswers() throws {
+        try handshake()
+        let gaps = try gapsWhileNothingAnswers(from: 1_000, for: 60 * 60_000)
+
+        XCTAssertEqual(Array(gaps.prefix(3)), Array(repeating: MoshTransport.ackInterval, count: 3),
+                       "the first probes are still mosh's three seconds")
+        XCTAssertEqual(gaps.sorted(), gaps, "it sped up again on its own")
+        XCTAssertEqual(gaps.last, MoshTransport.maximumAckInterval, "it did not stop at the ceiling")
+        XCTAssertEqual(gaps.count, 86, "an hour of silence, in packets")
+    }
+
+    /// Typing after an outage brings the probe back to three seconds, rather
+    /// than leaving the keystroke and what follows it a minute apart.
+    func testTypingAfterAnOutagePutsTheProbeBackToThreeSeconds() throws {
+        try handshake()
+        let gaps = try gapsWhileNothingAnswers(from: 1_000, for: 30 * 60_000)
+        XCTAssertEqual(gaps.last, MoshTransport.maximumAckInterval)
+        let last = transport.nextWakeup - MoshTransport.maximumAckInterval
+
+        let typedAt = last + 1_000
+        transport.type(Data("x".utf8))
+        XCTAssertEqual(try transport.tick(now: typedAt), [], "the tick after a keystroke carries nothing yet")
+        XCTAssertLessThanOrEqual(transport.nextWakeup, typedAt + MoshTransport.ackInterval,
+                                 "the send was scheduled a minute out")
+
+        var sentAt: MoshTime?
+        for _ in 0..<10 where sentAt == nil {
+            let now = max(transport.nextWakeup, typedAt)
+            if try !transport.tick(now: now).isEmpty { sentAt = now }
+        }
+        let sent = try XCTUnwrap(sentAt, "the typed state never left")
+        XCTAssertEqual(transport.nextWakeup, sent + MoshTransport.ackInterval,
+                       "the next probe is not back at three seconds")
+    }
+
+    /// Ours, not Android's: the app coming back on screen sends a probe at once
+    /// and returns to three seconds, with nothing typed. On iOS that is how a
+    /// session is usually resumed, after a suspension long enough for the
+    /// back-off to have reached its minute.
+    func testComingBackOnScreenProbesAtOnce() throws {
+        try handshake()
+        _ = try gapsWhileNothingAnswers(from: 1_000, for: 30 * 60_000)
+        let backAt = transport.nextWakeup - MoshTransport.maximumAckInterval + 5_000
+
+        transport.personIsBack(now: backAt)
+        XCTAssertLessThanOrEqual(transport.nextWakeup, backAt, "the probe waited for the back-off")
+        XCTAssertEqual(try transport.tick(now: backAt).count, 1)
+        XCTAssertEqual(transport.nextWakeup, backAt + MoshTransport.ackInterval)
+    }
+
+    /// An idle session that is still answered keeps mosh's three seconds: that
+    /// is what holds the NAT mapping open, and backing off there would trade
+    /// battery for a slower recovery.
+    func testAnAnsweredIdleSessionKeepsThreeSeconds() throws {
+        try handshake()
+        var now: MoshTime = 1_000
+        for _ in 0..<200 {
+            now = transport.nextWakeup
+            let sent = try transport.tick(now: now)
+            if !sent.isEmpty {
+                try transport.onDatagram(server.emptyFrame(ack: 1), now: now + 20)
+            }
+        }
+        XCTAssertLessThanOrEqual(transport.nextWakeup - now, MoshTransport.ackInterval)
+    }
+
     /// Sent, unacknowledged, and the session alive: the diff is offered again at
     /// frame rate rather than forgotten.
     func testAnUnacknowledgedDiffIsOfferedAgain() throws {

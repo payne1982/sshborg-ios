@@ -114,7 +114,11 @@ struct BackupService {
             extraKeysBarPinned: preferences.extraKeysBarPinned,
             hostSortMode: preferences.hostSortMode.rawValue,
             extraBarSelected: preferences.extraBarSelectedID,
-            extraBarCustom: preferences.customExtraBars
+            extraBarCustom: preferences.customExtraBars,
+            moshSessionMinutes: preferences.moshSessionMinutes,
+            terminalBarAutoHide: preferences.terminalBarAutoHide,
+            terminalHideStatusBar: preferences.terminalHideStatusBar,
+            sftpSortDirsFirst: preferences.sftpSortDirsFirst
         )
     }
 
@@ -323,5 +327,9 @@ struct BackupService {
         // back to the standard preset when read.
         if let value = settings.extraBarCustom { preferences.customExtraBars = value }
         if let value = settings.extraBarSelected { preferences.extraBarSelectedID = value }
+        if let value = settings.moshSessionMinutes { preferences.moshSessionMinutes = value }
+        if let value = settings.terminalBarAutoHide { preferences.terminalBarAutoHide = value }
+        if let value = settings.terminalHideStatusBar { preferences.terminalHideStatusBar = value }
+        if let value = settings.sftpSortDirsFirst { preferences.sftpSortDirsFirst = value }
     }
 }

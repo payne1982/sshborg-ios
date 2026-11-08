@@ -216,6 +216,12 @@ final class TerminalSession: Identifiable {
     @PerceptionIgnored private var contactTask: Task<Void, Never>?
     @PerceptionIgnored private var bridge: TerminalDelegateBridge?
 
+    /// "Mosh session timeout", in minutes, asked at each connection rather than
+    /// copied at creation, so a change in Settings reaches the next reconnect of
+    /// a tab already open. Set by ``SessionManager``; the default is for tabs
+    /// made by tests.
+    @PerceptionIgnored var moshSessionMinutes: () -> Int = { MoshPatience.defaultMinutes }
+
     init(host: Host, hosts: HostRepository, keys: SSHKeyRepository) {
         self.host = host
         self.hosts = hosts
@@ -676,6 +682,10 @@ final class TerminalSession: Identifiable {
         let failure: MoshBootstrap.Unavailable
 
         do {
+            // One setting, read at each connection and used twice: the server
+            // is told the figure and the client is given five minutes less of
+            // it. See ``MoshPatience`` for why that way round.
+            let patience = moshSessionMinutes()
             let handover = try await MoshBootstrap.start(
                 on: session,
                 // The address SSH actually reached, not the name that was typed:
@@ -683,10 +693,15 @@ final class TerminalSession: Identifiable {
                 // family, and resolving the name again is a guess the lab has
                 // already watched fail.
                 dialled: session.dialledAddress ?? params.hostname,
+                networkTimeout: MoshPatience.serverSeconds(patience),
                 program: dialled.moshCommand,
                 ports: dialled.moshPorts
             )
-            let mosh = try MoshTerminalTransport(handover: handover, apply: sink())
+            let mosh = try MoshTerminalTransport(
+                handover: handover,
+                silenceLimit: MoshPatience.clientMilliseconds(patience),
+                apply: sink()
+            )
             started = mosh
             mosh.start()
             // Before the first datagram, so the server paints for the terminal
@@ -1066,6 +1081,10 @@ final class TerminalSession: Identifiable {
     func handleReturnToForeground() async {
         switch phase {
         case .connected:
+            // Before anything that waits: a mosh session's heartbeat has backed
+            // off while the app was away, and the probe that finds the way
+            // back should not wait for the minute it had reached.
+            (transport as? MoshTerminalTransport)?.personIsBack()
             let alive = await sshSession?.isAlive() ?? false
             guard Self.needsRedialAfterBeingAway(
                 screenIsSynchronised: transport?.screenIsSynchronised == true,

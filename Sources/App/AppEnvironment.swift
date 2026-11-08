@@ -37,7 +37,7 @@ final class AppEnvironment {
         self.keys = SSHKeyRepository(database)
         self.groups = HostGroupRepository(database)
         self.preferences = preferences
-        self.sessions = SessionManager()
+        self.sessions = SessionManager(moshSessionMinutes: { preferences.moshSessionMinutes })
         self.browsers = SFTPBrowsers()
         self.transfers = TransferManager()
         self.lock = AppLock(preferences: preferences)

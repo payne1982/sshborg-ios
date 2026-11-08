@@ -25,47 +25,50 @@ final class AppPreferences {
 
     // MARK: - Keys
 
-    private enum Key {
-        static let biometricLock = "biometric_lock"
-        static let lockMode = "lock_mode"
-        static let extraKeysBarPinned = "extra_keys_bar_pinned"
-        static let keychainEncryption = "keystore_encryption"
-        static let confirmExit = "confirm_exit"
-        static let lockTimeoutSeconds = "lock_timeout_seconds"
-        static let jailbreakWarningAcknowledged = "root_warning_acknowledged"
-        static let invertTerminalScroll = "invert_terminal_scroll"
-        static let nightMode = "night_mode"
-        static let allowScreenshots = "allow_screenshots"
-        static let scrollbackLines = "scrollback_lines"
-        static let terminalFontSize = "terminal_font_size"
-        static let keepScreenOn = "keep_screen_on"
-        static let terminalBarAutoHide = "terminal_bar_auto_hide"
-        static let terminalColorScheme = "terminal_color_scheme"
-        static let doubleTapAction = "double_tap_action"
-        static let hostSortMode = "host_sort_mode"
-        static let historySuggestions = "history_suggestions"
-        static let suggestionsBarSticky = "suggestions_bar_sticky"
-        static let sftpSortDirsFirst = "sftp_sort_dirs_first"
-        static let securityReminderDismissed = "security_reminder_dismissed"
-        static let privacyPolicyAccepted = "privacy_policy_accepted"
-        static let extraBarSelected = "extra_bar_selected"
-        static let extraBarCustom = "extra_bar_custom"
+    private enum Key: String, CaseIterable {
+        case biometricLock = "biometric_lock"
+        case lockMode = "lock_mode"
+        case extraKeysBarPinned = "extra_keys_bar_pinned"
+        case keychainEncryption = "keystore_encryption"
+        case confirmExit = "confirm_exit"
+        case lockTimeoutSeconds = "lock_timeout_seconds"
+        case jailbreakWarningAcknowledged = "root_warning_acknowledged"
+        case invertTerminalScroll = "invert_terminal_scroll"
+        case nightMode = "night_mode"
+        case allowScreenshots = "allow_screenshots"
+        case scrollbackLines = "scrollback_lines"
+        case moshSessionMinutes = "mosh_session_minutes"
+        case terminalFontSize = "terminal_font_size"
+        case keepScreenOn = "keep_screen_on"
+        case terminalBarAutoHide = "terminal_bar_auto_hide"
+        case terminalHideStatusBar = "terminal_hide_status_bar"
+        case terminalColorScheme = "terminal_color_scheme"
+        case doubleTapAction = "double_tap_action"
+        case hostSortMode = "host_sort_mode"
+        case historySuggestions = "history_suggestions"
+        case suggestionsBarSticky = "suggestions_bar_sticky"
+        case sftpSortDirsFirst = "sftp_sort_dirs_first"
+        case securityReminderDismissed = "security_reminder_dismissed"
+        case privacyPolicyAccepted = "privacy_policy_accepted"
+        case extraBarSelected = "extra_bar_selected"
+        case extraBarCustom = "extra_bar_custom"
     }
 
     /// Registered so that an untouched key reads back its Android default rather
     /// than `UserDefaults`' zero/false.
     private static let registeredDefaults: [String: Any] = [
-        Key.lockTimeoutSeconds: 60,
-        Key.nightMode: NightMode.followSystem.rawValue,
-        Key.scrollbackLines: 2000,
-        Key.terminalFontSize: Limits.defaultTerminalFontSize,
-        Key.terminalColorScheme: TerminalColorScheme.dark.rawValue,
-        Key.doubleTapAction: DoubleTapAction.none.rawValue,
-        Key.hostSortMode: HostSort.alphabetical.rawValue,
-        Key.historySuggestions: true,
-        Key.terminalBarAutoHide: true,
-        Key.sftpSortDirsFirst: true,
-        Key.extraBarSelected: ExtraBarPresets.standardID,
+        Key.lockTimeoutSeconds.rawValue: 60,
+        Key.nightMode.rawValue: NightMode.followSystem.rawValue,
+        Key.scrollbackLines.rawValue: Limits.defaultScrollbackLines,
+        Key.moshSessionMinutes.rawValue: MoshPatience.defaultMinutes,
+        Key.terminalFontSize.rawValue: Limits.defaultTerminalFontSize,
+        Key.terminalColorScheme.rawValue: TerminalColorScheme.dark.rawValue,
+        Key.doubleTapAction.rawValue: DoubleTapAction.none.rawValue,
+        Key.hostSortMode.rawValue: HostSort.alphabetical.rawValue,
+        Key.historySuggestions.rawValue: true,
+        Key.terminalBarAutoHide.rawValue: true,
+        Key.sftpSortDirsFirst.rawValue: true,
+        Key.extraBarSelected.rawValue: ExtraBarPresets.standardID,
     ]
 
     // MARK: - Security
@@ -84,10 +87,10 @@ final class AppPreferences {
     var lockMode: LockMode {
         get {
             access(keyPath: \.lockMode)
-            if defaults.object(forKey: Key.lockMode) == nil {
-                return defaults.bool(forKey: Key.biometricLock) ? .biometric : .none
+            if defaults.object(forKey: Key.lockMode.rawValue) == nil {
+                return defaults.bool(forKey: Key.biometricLock.rawValue) ? .biometric : .none
             }
-            return LockMode(rawValue: defaults.integer(forKey: Key.lockMode)) ?? .none
+            return LockMode(rawValue: defaults.integer(forKey: Key.lockMode.rawValue)) ?? .none
         }
         set { write(newValue.rawValue, Key.lockMode, keyPath: \.lockMode) }
     }
@@ -193,9 +196,24 @@ final class AppPreferences {
         set { write(newValue, Key.allowScreenshots, keyPath: \.allowScreenshots) }
     }
 
+    /// Clamped where it is stored, because it is spent as soon as a terminal
+    /// opens and a backup can be edited by hand. Android found the cost of not
+    /// doing so (`2fbe933`): two billion lines from a file was an out-of-memory
+    /// crash on the way to the first prompt. The range is Android's.
     var scrollbackLines: Int {
         get { read(Key.scrollbackLines, keyPath: \.scrollbackLines) }
-        set { write(max(1, newValue), Key.scrollbackLines, keyPath: \.scrollbackLines) }
+        set {
+            let clamped = min(max(newValue, Limits.minScrollbackLines), Limits.maxScrollbackLines)
+            write(clamped, Key.scrollbackLines, keyPath: \.scrollbackLines)
+        }
+    }
+
+    /// How long a mosh session outlives its network, in minutes: the figure the
+    /// server is told, from which the client's own patience is derived. See
+    /// ``MoshPatience``, which also clamps it.
+    var moshSessionMinutes: Int {
+        get { MoshPatience.serverMinutes(read(Key.moshSessionMinutes, keyPath: \.moshSessionMinutes)) }
+        set { write(MoshPatience.serverMinutes(newValue), Key.moshSessionMinutes, keyPath: \.moshSessionMinutes) }
     }
 
     var terminalFontSize: Int {
@@ -218,13 +236,21 @@ final class AppPreferences {
     /// rows instead of pushing them down, so the grid never changes size and the
     /// remote program never sees a resize.
     ///
-    /// Deliberately **not** in ``exportSettings()``: Android does not carry it
-    /// in its own settings backup either, and the two files have to describe the
-    /// same set of keys or a restore means something different depending on
-    /// which phone wrote it. If Android adds it, this follows.
+    /// In the settings backup since 1.4.0. It was left out while Android's own
+    /// backup left it out, because the two files have to describe the same set
+    /// of keys; Android found the omission was an accident and added it
+    /// (`687bfb9`), so this followed.
     var terminalBarAutoHide: Bool {
         get { read(Key.terminalBarAutoHide, keyPath: \.terminalBarAutoHide) }
         set { write(newValue, Key.terminalBarAutoHide, keyPath: \.terminalBarAutoHide) }
+    }
+
+    /// Android's "hide the status bar in the terminal". iOS has no such setting
+    /// here, so like ``allowScreenshots`` this is kept only so that a settings
+    /// backup made on Android comes back to it with the value it left with.
+    var terminalHideStatusBar: Bool {
+        get { read(Key.terminalHideStatusBar, keyPath: \.terminalHideStatusBar) }
+        set { write(newValue, Key.terminalHideStatusBar, keyPath: \.terminalHideStatusBar) }
     }
 
     var terminalColorScheme: TerminalColorScheme {
@@ -260,24 +286,24 @@ final class AppPreferences {
     // only there to drive observation; it is generic over the property type
     // because several properties are enums rather than raw integers.
 
-    private func read<V>(_ key: String, keyPath: KeyPath<AppPreferences, V>) -> Bool {
+    private func read<V>(_ key: Key, keyPath: KeyPath<AppPreferences, V>) -> Bool {
         access(keyPath: keyPath)
-        return defaults.bool(forKey: key)
+        return defaults.bool(forKey: key.rawValue)
     }
 
-    private func read<V>(_ key: String, keyPath: KeyPath<AppPreferences, V>) -> Int {
+    private func read<V>(_ key: Key, keyPath: KeyPath<AppPreferences, V>) -> Int {
         access(keyPath: keyPath)
-        return defaults.integer(forKey: key)
+        return defaults.integer(forKey: key.rawValue)
     }
 
-    private func read<V>(_ key: String, keyPath: KeyPath<AppPreferences, V>) -> String? {
+    private func read<V>(_ key: Key, keyPath: KeyPath<AppPreferences, V>) -> String? {
         access(keyPath: keyPath)
-        return defaults.string(forKey: key)
+        return defaults.string(forKey: key.rawValue)
     }
 
-    private func write<T, V>(_ value: T, _ key: String, keyPath: KeyPath<AppPreferences, V>) {
+    private func write<T, V>(_ value: T, _ key: Key, keyPath: KeyPath<AppPreferences, V>) {
         withMutation(keyPath: keyPath) {
-            defaults.set(value, forKey: key)
+            defaults.set(value, forKey: key.rawValue)
         }
     }
 }
@@ -326,6 +352,9 @@ extension AppPreferences {
         static let defaultTerminalFontSize = 13
         static let minTerminalFontSize = 8
         static let maxTerminalFontSize = 32
+        static let defaultScrollbackLines = 2000
+        static let minScrollbackLines = 100
+        static let maxScrollbackLines = 50_000
     }
 }
 
@@ -333,13 +362,37 @@ extension AppPreferences {
 
 extension AppPreferences {
 
-    /// Snapshot of the backup-eligible settings.
+    /// Every key this class stores. The backup test checks each one is either
+    /// exported or in ``keysLeftOutOfTheBackup``.
+    static var storedKeys: Set<String> { Set(Key.allCases.map(\.rawValue)) }
+
+    /// The stored keys that never travel, and why, in Android's three kinds
+    /// (`687bfb9`, where three settings turned out to have been missing from
+    /// the backup for several releases with nothing to say so):
     ///
-    /// Deliberately excluded, matching Android: ``biometricLock`` and
-    /// ``keychainEncryption`` (security gates tied to this device's actual
-    /// capabilities — restoring them blindly could lock the user out or claim
-    /// data is encrypted when it is not), and the one-time acknowledgement flags,
-    /// which should reappear on a fresh install.
+    /// - **the app lock**: a restored lock, on a device whose owner cannot
+    ///   answer it, locks them out of their own hosts. The PIN's own hash and
+    ///   lockout live in ``AppLockSecret`` and are not preferences at all.
+    ///   ``lockTimeoutSeconds`` does travel: on its own it unlocks nothing;
+    /// - **what is bound to this device**: the keychain encryption flag names
+    ///   a key that cannot leave the phone it was made on;
+    /// - **answers given once**: a warning dismissed on one phone was not read
+    ///   on the next, and a privacy policy accepted is an act, not a setting.
+    ///
+    /// A new preference is exported unless it is one of these. That is the rule
+    /// the test enforces, so forgetting is a red test and not a phone that
+    /// comes back from a restore with a setting quietly at its default.
+    static let keysLeftOutOfTheBackup: Set<String> = [
+        Key.biometricLock.rawValue,
+        Key.lockMode.rawValue,
+        Key.keychainEncryption.rawValue,
+        Key.jailbreakWarningAcknowledged.rawValue,
+        Key.securityReminderDismissed.rawValue,
+        Key.privacyPolicyAccepted.rawValue,
+    ]
+
+    /// Snapshot of the backup-eligible settings: everything stored except
+    /// ``keysLeftOutOfTheBackup``.
     ///
     /// Every key is always written, using the same default the getters fall back
     /// to. Otherwise a restore could only ever affect settings the user had
@@ -361,6 +414,11 @@ extension AppPreferences {
             "host_sort_mode": hostSortMode.rawValue,
             "extra_bar_selected": extraBarSelectedID,
             "extra_bar_custom": ExtraBarJSON.encodeAll(customExtraBars),
+            "extra_keys_bar_pinned": extraKeysBarPinned,
+            "mosh_session_minutes": moshSessionMinutes,
+            "terminal_bar_auto_hide": terminalBarAutoHide,
+            "terminal_hide_status_bar": terminalHideStatusBar,
+            "sftp_sort_dirs_first": sftpSortDirsFirst,
         ]
     }
 
@@ -390,5 +448,10 @@ extension AppPreferences {
         // preset at read time, so an unknown id is stored as it came.
         if let value = object["extra_bar_custom"] as? [Any] { customExtraBars = ExtraBarJSON.decodeAll(value) }
         if let value = object["extra_bar_selected"] as? String { extraBarSelectedID = value }
+        if let value = object["extra_keys_bar_pinned"] as? Bool { extraKeysBarPinned = value }
+        if let value = object["mosh_session_minutes"] as? Int { moshSessionMinutes = value }
+        if let value = object["terminal_bar_auto_hide"] as? Bool { terminalBarAutoHide = value }
+        if let value = object["terminal_hide_status_bar"] as? Bool { terminalHideStatusBar = value }
+        if let value = object["sftp_sort_dirs_first"] as? Bool { sftpSortDirsFirst = value }
     }
 }

@@ -507,6 +507,24 @@ extension LocalizedStringResource {
     /// Select a key…
     static let hostKeySelectPlaceholder = LocalizedStringResource("host_key_select_placeholder")
 
+    /// Last connected: %1$@
+    static let hostLastConnected = LocalizedStringResource("host_last_connected")
+
+    /// %d days ago
+    static let hostLastDays = LocalizedStringResource("host_last_days")
+
+    /// %d hours ago
+    static let hostLastHours = LocalizedStringResource("host_last_hours")
+
+    /// just now
+    static let hostLastJustNow = LocalizedStringResource("host_last_just_now")
+
+    /// %d minutes ago
+    static let hostLastMinutes = LocalizedStringResource("host_last_minutes")
+
+    /// yesterday
+    static let hostLastYesterday = LocalizedStringResource("host_last_yesterday")
+
     /// Connect
     static let hostMenuConnect = LocalizedStringResource("host_menu_connect")
 
@@ -1223,6 +1241,15 @@ extension LocalizedStringResource {
 
     /// %1$d seconds
     static let settingsLockTimeoutFallback = LocalizedStringResource("settings_lock_timeout_fallback")
+
+    /// %d hours
+    static let settingsMoshPatienceHours = LocalizedStringResource("settings_mosh_patience_hours")
+
+    /// Server and client side
+    static let settingsMoshPatienceSubtitle = LocalizedStringResource("settings_mosh_patience_subtitle")
+
+    /// Mosh session timeout
+    static let settingsMoshPatienceTitle = LocalizedStringResource("settings_mosh_patience_title")
 
     /// Lines of terminal history kept in memory
     static let settingsScrollbackSubtitle = LocalizedStringResource("settings_scrollback_subtitle")

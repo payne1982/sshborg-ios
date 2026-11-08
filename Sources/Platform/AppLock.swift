@@ -274,6 +274,12 @@ final class AppLock {
         // The app's own secret is typed into the cover; there is no system
         // prompt to raise, and the cover is already up.
         guard !asksForSecret else { return }
+        // A real absence, and the system is about to ask: a keyboard a field
+        // left up underneath goes now. Not when the cover first goes up, which
+        // is every time the app is merely inactive — pulling down the
+        // notifications while editing a host would close its keyboard each
+        // time. See ``KeyboardAway``.
+        KeyboardAway.putAwayUnlessTheTerminalHasIt()
         await authenticate()
     }
 

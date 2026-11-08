@@ -431,7 +431,7 @@ final class BackupTests: XCTestCase {
         _ = try await service.restore(try BackupArchive.decode(Data(file.utf8)))
 
         XCTAssertLessThanOrEqual(preferences.terminalFontSize, AppPreferences.Limits.maxTerminalFontSize)
-        XCTAssertGreaterThanOrEqual(preferences.scrollbackLines, 1)
+        XCTAssertEqual(preferences.scrollbackLines, AppPreferences.Limits.minScrollbackLines)
         XCTAssertGreaterThanOrEqual(preferences.lockTimeoutSeconds, 0)
         // An unknown enum value falls back rather than being stored as-is.
         XCTAssertEqual(preferences.nightMode, .followSystem)
@@ -461,7 +461,7 @@ final class BackupTests: XCTestCase {
     /// it gets checked rather than assumed.
     func testTheVersionSaysWhatTheFileActuallyCarries() async throws {
         let archive = try await service.export()
-        XCTAssertEqual(archive.version, 9)
+        XCTAssertEqual(archive.version, 10)
     }
 
     // MARK: - The mosh fields, carried for Android's sake

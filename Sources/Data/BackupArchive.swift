@@ -29,7 +29,8 @@ struct BackupArchive: Equatable {
     /// `settings`, 4 `keyLabel`, 5 `sftpShowHidden`, 6 the extra-key bars in
     /// `settings`, 7 the host list order — `position` on a group and on a host,
     /// plus `lastConnected` and `connectCount`, 8 the per-host `mosh` switch,
-    /// 9 the three mosh settings. Older files still load — their missing
+    /// 9 the three mosh settings, 10 `mosh_session_minutes` (Android's
+    /// `c3070dc`) and the three settings it found it had never exported. Older files still load — their missing
     /// sections simply do not apply, and neither reader branches on the number.
     ///
     /// ⚠️ The note below is out of date as of 29/10/2026: this app now reads all
@@ -47,7 +48,7 @@ struct BackupArchive: Equatable {
     /// It sat at 3 while `keyLabel` was already being written, which is the
     /// failure mode of a version field nobody reads: nothing broke, and the
     /// number quietly stopped describing the file.
-    static let currentVersion = 9
+    static let currentVersion = 10
 
     var version: Int = currentVersion
     var exportedAt: String
@@ -147,6 +148,15 @@ struct BackupArchive: Equatable {
         /// travel whole, in the Android JSON shape, see ``ExtraBarJSON``.
         var extraBarSelected: String?
         var extraBarCustom: [ExtraBar]?
+        /// Version 10: how long a mosh session outlives its network, in
+        /// minutes. See ``MoshPatience``.
+        var moshSessionMinutes: Int? = nil
+        /// Three that Android had always stored and never exported, until
+        /// `687bfb9`. `terminal_hide_status_bar` has no setting on iOS and is
+        /// carried so that it goes back to Android as it came.
+        var terminalBarAutoHide: Bool? = nil
+        var terminalHideStatusBar: Bool? = nil
+        var sftpSortDirsFirst: Bool? = nil
     }
 
     enum DecodingFailure: LocalizedError, Equatable {
@@ -255,6 +265,10 @@ extension BackupArchive {
         if let value = settings.hostSortMode { object["host_sort_mode"] = value }
         if let value = settings.extraBarSelected { object["extra_bar_selected"] = value }
         if let value = settings.extraBarCustom { object["extra_bar_custom"] = ExtraBarJSON.encodeAll(value) }
+        if let value = settings.moshSessionMinutes { object["mosh_session_minutes"] = value }
+        if let value = settings.terminalBarAutoHide { object["terminal_bar_auto_hide"] = value }
+        if let value = settings.terminalHideStatusBar { object["terminal_hide_status_bar"] = value }
+        if let value = settings.sftpSortDirsFirst { object["sftp_sort_dirs_first"] = value }
 
         return object
     }
@@ -348,7 +362,11 @@ extension BackupArchive {
                 extraKeysBarPinned: rawSettings["extra_keys_bar_pinned"] as? Bool,
                 hostSortMode: rawSettings["host_sort_mode"] as? Int,
                 extraBarSelected: rawSettings["extra_bar_selected"] as? String,
-                extraBarCustom: (rawSettings["extra_bar_custom"] as? [Any]).map(ExtraBarJSON.decodeAll)
+                extraBarCustom: (rawSettings["extra_bar_custom"] as? [Any]).map(ExtraBarJSON.decodeAll),
+                moshSessionMinutes: rawSettings["mosh_session_minutes"] as? Int,
+                terminalBarAutoHide: rawSettings["terminal_bar_auto_hide"] as? Bool,
+                terminalHideStatusBar: rawSettings["terminal_hide_status_bar"] as? Bool,
+                sftpSortDirsFirst: rawSettings["sftp_sort_dirs_first"] as? Bool
             )
         }
 

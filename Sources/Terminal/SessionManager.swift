@@ -13,6 +13,13 @@ final class SessionManager {
 
     private(set) var sessions: [TerminalSession] = []
 
+    /// Where each tab asks how long a mosh session may outlive its network.
+    @PerceptionIgnored private let moshSessionMinutes: () -> Int
+
+    init(moshSessionMinutes: @escaping () -> Int = { MoshPatience.defaultMinutes }) {
+        self.moshSessionMinutes = moshSessionMinutes
+    }
+
     /// The tab currently on screen, and the whole answer to whether the
     /// terminal is on screen at all: nil means the host list.
     ///
@@ -39,6 +46,7 @@ final class SessionManager {
     @discardableResult
     func open(host: Host, hosts: HostRepository, keys: SSHKeyRepository) -> TerminalSession {
         let session = TerminalSession(host: host, hosts: hosts, keys: keys)
+        session.moshSessionMinutes = moshSessionMinutes
         // Typing `exit` takes the tab with it. The session notices the shell has
         // gone but cannot remove itself from a list it does not own.
         session.onShellExited = { [weak self] ended in self?.close(ended) }
