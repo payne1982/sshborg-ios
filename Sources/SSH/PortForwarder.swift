@@ -4,11 +4,17 @@ import CSSH2
 import Foundation
 import Network
 
-/// Local port forwarding: the `-L` of the command line.
+/// Port forwarding: the `-L` and `-R` of the command line.
 ///
-/// Listens on the device and tunnels whatever connects to it out through the
-/// SSH session, so `localhost:8080` on the phone reaches a service that is only
-/// visible from the server.
+/// `-L` listens on the device and tunnels whatever connects to it out through
+/// the SSH session, so `localhost:8080` on the phone reaches a service that is
+/// only visible from the server. `-R` is the other way round: the server
+/// listens, and what connects there is dialled from the phone — a machine on
+/// the phone's network, reached from the server. Android's `573a45c`.
+///
+/// Each rule answers for itself. One that cannot listen is recorded as failed
+/// and the others, and the terminal, carry on: a tunnel that does not open
+/// must not take the connection with it.
 ///
 /// It runs on a connection of its own rather than sharing the terminal's. The
 /// terminal's session goes non-blocking once a shell is open and its read pump
@@ -24,12 +30,15 @@ final class PortForwarder: @unchecked Sendable {
         var isListening: Bool
         var failure: String?
 
-        var id: String { "\(rule.bindAddress):\(rule.localPort)" }
+        var id: String { rule.spec }
     }
 
     private let session: SSHSession
     private let queue: DispatchQueue
     private var listeners: [NWListener] = []
+    /// The loops waiting on the server's listeners, one per `-R` rule. The
+    /// listeners themselves go with the session.
+    private var remoteLoops: [Task<Void, Never>] = []
     private var statuses: [Status] = []
     private let lock = NSLock()
 
@@ -67,13 +76,25 @@ final class PortForwarder: @unchecked Sendable {
     // MARK: - Listening
 
     private func listen(_ rule: PortForwarding) {
+        switch rule.direction {
+        case .local: listenHere(rule)
+        case .remote: listenThere(rule)
+        }
+    }
+
+    /// `-L`: a listener on the phone.
+    private func listenHere(_ rule: PortForwarding) {
         var status = Status(rule: rule, isListening: false, failure: nil)
 
-        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: rule.localPort)), rule.localPort > 0 else {
-            status.failure = "\(rule.localPort) is not a usable port."
+        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: rule.bindPort)), rule.bindPort > 0 else {
+            status.failure = "\(rule.bindPort) is not a usable port."
             record(status)
             return
         }
+
+        // No address is loopback, never every interface. `*` is how ssh
+        // writes "all of them", and it is taken here as it is there.
+        let address = rule.bindAddress ?? "127.0.0.1"
 
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
@@ -84,10 +105,10 @@ final class PortForwarder: @unchecked Sendable {
         // The port goes in exactly one place. Setting requiredLocalEndpoint
         // *and* passing `on:` states it twice and Network rejects the pair with
         // EINVAL, which is what the first run of these tests produced.
-        let bindsToOneAddress = rule.bindAddress != "0.0.0.0" && !rule.bindAddress.isEmpty
+        let bindsToOneAddress = address != "0.0.0.0" && address != "*" && !address.isEmpty
         if bindsToOneAddress {
             parameters.requiredLocalEndpoint = NWEndpoint.hostPort(
-                host: NWEndpoint.Host(rule.bindAddress),
+                host: NWEndpoint.Host(address),
                 port: port
             )
         }
@@ -151,8 +172,8 @@ final class PortForwarder: @unchecked Sendable {
                 // single byte moved.
                 let channel = try await Self.openChannel(
                     on: session,
-                    to: rule.remoteHost,
-                    port: rule.remotePort
+                    to: rule.targetHost,
+                    port: rule.targetPort
                 )
 
                 ForwardedConnection(
@@ -203,11 +224,146 @@ final class PortForwarder: @unchecked Sendable {
         throw SSHError.timedOut
     }
 
+    // MARK: - The other way round
+
+    /// `-R`: asks the server to listen, then waits for what arrives there.
+    private func listenThere(_ rule: PortForwarding) {
+        record(Status(rule: rule, isListening: false, failure: nil))
+
+        let loop = Task { [weak self, session] in
+            let listener: ServerListener
+            do {
+                listener = try await Self.openServerListener(on: session, for: rule)
+            } catch {
+                self?.record(Status(rule: rule, isListening: false, failure: error.localizedDescription))
+                return
+            }
+            self?.record(Status(rule: rule, isListening: true, failure: nil))
+            await self?.acceptFromServer(listener, for: rule)
+        }
+
+        lock.lock()
+        remoteLoops.append(loop)
+        lock.unlock()
+    }
+
+    /// What libssh2 sends as the address to listen on. A rule naming none is
+    /// `localhost`, which is also what OpenSSH's client sends: libssh2 left to
+    /// itself would send `0.0.0.0` and ask for every interface. `*` is the
+    /// empty string, OpenSSH's way of asking for all of them — and whether the
+    /// server grants it is its own `GatewayPorts`, not our decision.
+    static func serverBindAddress(for rule: PortForwarding) -> String {
+        switch rule.bindAddress {
+        case nil: "localhost"
+        case "*"?, ""?: ""
+        case let address?: address
+        }
+    }
+
+    private static func openServerListener(
+        on session: SSHSession,
+        for rule: PortForwarding,
+        timeout: TimeInterval = 10
+    ) async throws -> ServerListener {
+        let address = serverBindAddress(for: rule)
+        let deadline = Date().addingTimeInterval(timeout)
+
+        while Date() < deadline {
+            let outcome = try await session.withRawSession { raw -> ServerListener? in
+                var bound: Int32 = 0
+                if let listener = address.withCString({ host in
+                    libssh2_channel_forward_listen_ex(raw, host, Int32(rule.bindPort), &bound, 16)
+                }) {
+                    return ServerListener(pointer: listener)
+                }
+                guard libssh2_session_last_errno(raw) == LIBSSH2_ERROR_EAGAIN else {
+                    throw SSHError.fromSession(
+                        raw,
+                        fallback: "the server would not listen on port \(rule.bindPort)"
+                    )
+                }
+                return nil
+            }
+
+            if let outcome { return outcome }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+
+        throw SSHError.timedOut
+    }
+
+    /// Polls for connections the server accepted, since libssh2 has nothing to
+    /// wake us with. Quickly just after one, backing off to a quarter of a
+    /// second while nothing comes — a new connection waiting that long is
+    /// unnoticeable, a loop spinning on an idle session is not.
+    private func acceptFromServer(_ listener: ServerListener, for rule: PortForwarding) async {
+        let quickest: UInt64 = 10_000_000
+        let slowest: UInt64 = 250_000_000
+        var delay = quickest
+
+        while !Task.isCancelled {
+            let accepted: ForwardedChannel?
+            do {
+                accepted = try await session.withRawSession { raw -> ForwardedChannel? in
+                    if let channel = libssh2_channel_forward_accept(listener.pointer) {
+                        return ForwardedChannel(pointer: channel)
+                    }
+                    guard libssh2_session_last_errno(raw) == LIBSSH2_ERROR_EAGAIN else {
+                        throw SSHError.fromSession(raw, fallback: "the server stopped listening")
+                    }
+                    return nil
+                }
+            } catch {
+                // The session has gone, or the server dropped the listener.
+                // Stopping is not a failure to report.
+                let failure = Task.isCancelled ? nil : error.localizedDescription
+                record(Status(rule: rule, isListening: false, failure: failure))
+                return
+            }
+
+            guard let accepted else {
+                try? await Task.sleep(nanoseconds: delay)
+                delay = min(delay * 2, slowest)
+                continue
+            }
+            delay = quickest
+            dial(rule, carrying: accepted)
+        }
+    }
+
+    /// Connects from the phone to the rule's target and pumps the channel the
+    /// server handed us through it. A target that refuses simply closes the
+    /// channel, which is what the far end would see if the service were down.
+    private func dial(_ rule: PortForwarding, carrying channel: ForwardedChannel) {
+        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: rule.targetPort)), rule.targetPort > 0 else {
+            Task { [session] in
+                try? await session.withRawSession { _ in
+                    libssh2_channel_close(channel.pointer)
+                    libssh2_channel_free(channel.pointer)
+                }
+            }
+            return
+        }
+
+        let connection = NWConnection(host: NWEndpoint.Host(rule.targetHost), port: port, using: .tcp)
+        connection.start(queue: queue)
+        ForwardedConnection(connection: connection, channel: channel, session: session, queue: queue).run()
+    }
+
     // MARK: - Teardown
 
     func stop() {
         listeners.forEach { $0.cancel() }
         listeners.removeAll()
+
+        lock.lock()
+        let loops = remoteLoops
+        remoteLoops.removeAll()
+        lock.unlock()
+        loops.forEach { $0.cancel() }
+
+        // The server's listeners go with the session: `libssh2_session_free`
+        // cancels every one still open, on the same queue as everything else.
         session.disconnect()
 
         lock.lock()
@@ -220,6 +376,12 @@ final class PortForwarder: @unchecked Sendable {
 /// It is only ever touched inside `withRawSession`, which serialises onto the
 /// session's queue.
 private struct ForwardedChannel: @unchecked Sendable {
+    let pointer: OpaquePointer
+}
+
+/// A listener the server holds for us, boxed for the same reason as
+/// ``ForwardedChannel``. Freed with the session, never on its own.
+private struct ServerListener: @unchecked Sendable {
     let pointer: OpaquePointer
 }
 

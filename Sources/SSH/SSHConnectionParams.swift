@@ -44,15 +44,39 @@ struct AgentIdentity: Equatable {
     var comment: String = ""
 }
 
-/// A single local port-forwarding rule (`-L`).
+/// One forwarding rule, `-L` or `-R`. Android's `573a45c`.
 ///
-/// Connections to `bindAddress:localPort` are tunnelled to
-/// `remoteHost:remotePort` through the SSH session.
+/// One end listens on ``bindAddress``:``bindPort``, and whatever arrives there
+/// is carried to ``targetHost``:``targetPort``, dialled from the *other* end.
+/// Which end is which is ``direction``, and that is the whole difference.
+///
+/// A `nil` ``bindAddress`` means loopback at the listening end: 127.0.0.1 on
+/// the phone for `-L`, and for `-R` whatever the server makes of `localhost`,
+/// which is also what sshd does with a rule naming no address. Never "every
+/// interface" by default: a rule written in four words must not be what opens
+/// a port to the network around it. `0.0.0.0` or `*` is how somebody asks.
 struct PortForwarding: Equatable {
-    var bindAddress: String = "127.0.0.1"
-    var localPort: Int
-    var remoteHost: String
-    var remotePort: Int
+
+    enum Direction: Equatable {
+        /// `-L`: the phone listens, the server dials out.
+        case local
+        /// `-R`: the server listens, the phone dials out.
+        case remote
+    }
+
+    var bindAddress: String?
+    var bindPort: Int
+    var targetHost: String
+    var targetPort: Int
+    var direction: Direction = .local
+
+    /// The rule as ssh would write it, which is how it is shown back: the
+    /// person reading a failure wrote it in this syntax.
+    var spec: String {
+        let flag = direction == .local ? "-L" : "-R"
+        let bind = bindAddress.map { "\($0):" } ?? ""
+        return "\(flag) \(bind)\(bindPort):\(targetHost):\(targetPort)"
+    }
 }
 
 /// A single hop in a ProxyJump chain.
@@ -160,41 +184,59 @@ struct SSHConnectionParams {
 
 extension PortForwarding {
 
-    /// Parses a newline-separated list of `-L` specs.
+    /// Parses the host's forwarding field: one rule per line, in ssh's own
+    /// syntax.
     ///
-    /// Accepted forms:
+    ///     8080:localhost:80              -L, listening on 127.0.0.1 here
+    ///     -L 0.0.0.0:8080:localhost:80   the same, open to the phone's network
+    ///     -R 9000:localhost:8080         the server listens, and reaches this phone
+    ///     -R *:9000:localhost:8080       the same, on whatever the server allows
     ///
-    ///     localPort:remoteHost:remotePort
-    ///     bindAddress:localPort:remoteHost:remotePort
+    /// The prefix is optional and `-L` is what a line without one has always
+    /// meant, so every rule written before `-R` existed parses as it did.
     ///
-    /// Blank or unparsable lines are skipped rather than failing the whole
-    /// connection, matching `parsePortForwardings` on Android.
+    /// A line that cannot be read is skipped rather than refused, as on
+    /// Android: the field is free text, and a half-typed rule must not be able
+    /// to stop a connection. What that costs — a rule doing nothing — is why
+    /// each rule that is read reports what became of it.
     static func parseList(_ raw: String?) -> [PortForwarding] {
         guard let raw, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
 
         return raw.split(whereSeparator: \.isNewline).compactMap { line in
             var spec = line.trimmingCharacters(in: .whitespaces)
-            if spec.hasPrefix("-L") {
+            var direction = Direction.local
+            let prefix = spec.prefix(2).uppercased()
+            if prefix == "-L" || prefix == "-R" {
+                direction = prefix == "-R" ? .remote : .local
                 spec = String(spec.dropFirst(2)).trimmingCharacters(in: .whitespaces)
             }
             guard !spec.isEmpty else { return nil }
 
-            let parts = spec.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+            let parts = spec.split(separator: ":", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            let bind: String?
+            let rest: [String]
             switch parts.count {
             case 3:
-                guard let localPort = Int(parts[0]), let remotePort = Int(parts[2]) else { return nil }
-                return PortForwarding(localPort: localPort, remoteHost: parts[1], remotePort: remotePort)
+                bind = nil
+                rest = parts
             case 4:
-                guard let localPort = Int(parts[1]), let remotePort = Int(parts[3]) else { return nil }
-                return PortForwarding(
-                    bindAddress: parts[0],
-                    localPort: localPort,
-                    remoteHost: parts[2],
-                    remotePort: remotePort
-                )
+                bind = parts[0].isEmpty ? nil : parts[0]
+                rest = Array(parts.dropFirst())
             default:
                 return nil
             }
+
+            guard let bindPort = Int(rest[0]), let targetPort = Int(rest[2]), !rest[1].isEmpty else {
+                return nil
+            }
+            return PortForwarding(
+                bindAddress: bind,
+                bindPort: bindPort,
+                targetHost: rest[1],
+                targetPort: targetPort,
+                direction: direction
+            )
         }
     }
 }

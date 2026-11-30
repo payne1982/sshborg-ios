@@ -35,6 +35,7 @@ struct HostEditorScreen: View {
     @State private var moshFamily: SSHSocket.AddressPreference = .auto
     @State private var moshPorts = ""
     @State private var moshCommand = ""
+    @State private var clipboardWrite = false
     // The default for a host being created; `load(from:)` overwrites it for one
     // being edited. It follows the column's own default — see `Host.jumpMode`.
     @State private var jumpMode: Host.JumpMode = .hostList
@@ -79,8 +80,7 @@ struct HostEditorScreen: View {
                 groupSection
                 colourSection
                 authenticationSection
-                optionsSection
-                moshSection
+                terminalSection
                 jumpHostsSection
                 portForwardingSection
                 startDirectorySection
@@ -182,9 +182,13 @@ struct HostEditorScreen: View {
         }
     }
 
+    /// The credential, and then the two switches that also belong to the login
+    /// rather than to anything after it: the agent is what authenticates, and
+    /// the weak algorithms are offered during the handshake. Android's
+    /// `d99e50c` put them here; they had a headerless block of their own.
     @ViewBuilder
     private var authenticationSection: some View {
-        Section(String(localized: .hostSectionAuthentication)) {
+        Section {
             // No label, and the two choices named from the catalog: the raw enum
             // values were English text on screen in every language, and labelling
             // the picker "Password" made one of its own options its title.
@@ -221,25 +225,22 @@ struct HostEditorScreen: View {
                     .pickerStyle(.navigationLink)
                 }
             }
-        }
-    }
 
-    private var optionsSection: some View {
-        Section {
             Toggle(String(localized: .hostAgentForwarding), isOn: $agentForwarding)
             Toggle(String(localized: .hostAllowLegacyCiphers), isOn: $allowLegacyCiphers)
+        } header: {
+            Text(.hostSectionAuthentication)
         } footer: {
-            // No header: these belong to the authentication block above, which
-            // is how Android groups them. Repeating "Authentication" made the
-            // form look like it asked the same thing twice.
             Text(.iosHostLegacyFooter)
         }
     }
 
-    /// The switch, and the three settings it reveals.
+    /// Mosh and the three settings it reveals, then the clipboard switch:
+    /// the two things about a host that are about its terminal. Android's
+    /// `7fa1d8c` gave them this section of their own.
     ///
     /// Immediately above the jump-host section, as on Android, and for the same
-    /// two reasons: the settings it opens are the next thing you see, and the
+    /// two reasons: the settings mosh opens are the next thing you see, and the
     /// section whose first hop can change what mosh does is the one after.
     ///
     /// The three settings are about somebody else's network and somebody else's
@@ -248,8 +249,12 @@ struct HostEditorScreen: View {
     /// disabled, because three settings for a session that will not happen read
     /// as a promise, and their values are kept, so clearing the chain brings
     /// them back as they were.
+    ///
+    /// The clipboard switch says what it is for and no more. What it costs —
+    /// any program able to write to this terminal can overwrite the phone's
+    /// clipboard — is the guide's to explain, and it is off until asked for.
     @ViewBuilder
-    private var moshSection: some View {
+    private var terminalSection: some View {
         Section {
             // Off and immovable while a chain exists, and the footer says why.
             // An exclusion enforced from one side only is not one: Android's
@@ -287,6 +292,18 @@ struct HostEditorScreen: View {
                 .keyboardType(.URL)
                 .plainTextEntry()
             }
+
+            Toggle(isOn: $clipboardWrite) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(.hostClipboardWrite)
+                    Text(.hostClipboardWriteSupporting)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("host-clipboard-write")
+        } header: {
+            Text(.hostSectionTerminal)
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 if jumpConfigured {
@@ -560,6 +577,7 @@ struct HostEditorScreen: View {
         moshFamily = SSHSocket.AddressPreference(column: host.moshFamily)
         moshPorts = host.moshPorts ?? ""
         moshCommand = host.moshCommand ?? ""
+        clipboardWrite = host.clipboardWrite
         jumpMode = host.parsedJumpMode
         jumpHostsText = host.jumpHosts ?? ""
         jumpHostIds = host.jumpHostIDs
@@ -598,6 +616,7 @@ struct HostEditorScreen: View {
         updated.moshFamily = moshFamily.rawValue
         updated.moshPorts = moshPorts.trimmed.nilIfEmpty
         updated.moshCommand = moshCommand.trimmed.nilIfEmpty
+        updated.clipboardWrite = clipboardWrite
         updated.jumpMode = jumpMode.rawValue
         updated.jumpHosts = jumpHostsText.trimmed.nilIfEmpty
         // Drops unfilled rows rather than storing a hop with no host.

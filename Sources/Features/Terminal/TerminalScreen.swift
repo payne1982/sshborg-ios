@@ -471,6 +471,7 @@ struct TerminalScreen: View {
 
                 if session.phase == .connected {
                     ForwardingNotice(statuses: session.forwardingStatus)
+                    ClipboardNotice(session: session)
                     // Paused in word mode: that is the mode which turns
                     // autocorrection on, so iOS puts its own QuickType strip
                     // directly above ours and the two compete for the same

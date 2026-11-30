@@ -258,6 +258,49 @@ final class SFTPModel {
         await rememberLastVisited()
     }
 
+    /// Goes where the user wrote. Android's `navigateToTyped`.
+    ///
+    /// What is typed is resolved against the folder they are in and the home the
+    /// connection opened in — see ``SFTPPaths`` — and then checked to be a
+    /// folder, which a tapped one never needs to be: a listing of a file, or of
+    /// a path that is not there, would leave the browser standing somewhere
+    /// that does not exist, with an upload button pointing into it.
+    ///
+    /// A path that is not a folder leaves everything where it was, and the
+    /// reason goes to the error report. Returns whether it went, so the field
+    /// it was typed into knows whether to close.
+    @discardableResult
+    func navigate(typed input: String) async -> Bool {
+        guard let session, !isNavigating,
+              let target = SFTPPaths.resolve(input, cwd: path, home: session.homePath)
+        else { return false }
+        guard target != path else { return true }
+
+        do {
+            // stat, not lstat: a link to a folder is a folder to walk into,
+            // which is how many homes reach the disk they really live on.
+            guard let entry = try await session.stat(target) else { throw POSIXError(.ENOENT) }
+            guard entry.isDirectory else { throw TypedPathFailure.notADirectory }
+        } catch {
+            report = ErrorReport(
+                title: String(localized: .errorCannotListDirectory),
+                name: target,
+                error: error
+            )
+            return false
+        }
+
+        await navigate(to: target)
+        return true
+    }
+
+    /// Why a typed path was not gone to, when the server had nothing to say.
+    private enum TypedPathFailure: LocalizedError {
+        case notADirectory
+
+        var errorDescription: String? { String(localized: .sftpNotADirectory) }
+    }
+
     /// Persists the current directory when the host is set to reopen where it
     /// left off. Silent on failure: it is a convenience, not the user's task.
     private func rememberLastVisited() async {

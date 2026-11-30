@@ -30,7 +30,8 @@ struct BackupArchive: Equatable {
     /// `settings`, 7 the host list order — `position` on a group and on a host,
     /// plus `lastConnected` and `connectCount`, 8 the per-host `mosh` switch,
     /// 9 the three mosh settings, 10 `mosh_session_minutes` (Android's
-    /// `c3070dc`) and the three settings it found it had never exported. Older files still load — their missing
+    /// `c3070dc`) and the three settings it found it had never exported, 11 the
+    /// per-host `clipboardWrite` (Android's `8586af9`). Older files still load — their missing
     /// sections simply do not apply, and neither reader branches on the number.
     ///
     /// ⚠️ The note below is out of date as of 29/10/2026: this app now reads all
@@ -48,7 +49,7 @@ struct BackupArchive: Equatable {
     /// It sat at 3 while `keyLabel` was already being written, which is the
     /// failure mode of a version field nobody reads: nothing broke, and the
     /// number quietly stopped describing the file.
-    static let currentVersion = 10
+    static let currentVersion = 11
 
     var version: Int = currentVersion
     var exportedAt: String
@@ -125,6 +126,11 @@ struct BackupArchive: Equatable {
         var moshFamily: String = "auto"
         var moshPorts: String?
         var moshCommand: String?
+
+        /// Version 11: whether the host may write to the clipboard with OSC 52.
+        /// Written only when on, and a silence reads as off — a restore must
+        /// never grant a machine the clipboard.
+        var clipboardWrite: Bool = false
     }
 
     /// The preference keys the Android app exports, by its own names.
@@ -243,6 +249,9 @@ extension BackupArchive {
         if let value = host.moshPorts { object["moshPorts"] = value }
         if let value = host.moshCommand { object["moshCommand"] = value }
 
+        // Version 11, and only when on: Android's writer does the same.
+        if host.clipboardWrite { object["clipboardWrite"] = true }
+
         return object
     }
 
@@ -341,7 +350,10 @@ extension BackupArchive {
                 mosh: raw["mosh"] as? Bool ?? false,
                 moshFamily: nonEmpty(raw["moshFamily"]) ?? "auto",
                 moshPorts: nonEmpty(raw["moshPorts"]),
-                moshCommand: nonEmpty(raw["moshCommand"])
+                moshCommand: nonEmpty(raw["moshCommand"]),
+                // Absent up to version 10, and off is the only safe reading of
+                // a silence. Anything but a real `true` is a silence too.
+                clipboardWrite: raw["clipboardWrite"] as? Bool ?? false
             )
         }
 

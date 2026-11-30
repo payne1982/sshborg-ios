@@ -8138,6 +8138,268 @@
         }
       }
     },
+    "forward_not_opened": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d Tunnel wurde nicht geöffnet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d Tunnel wurden nicht geöffnet"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d tunnel did not open"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d tunnels did not open"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d túnel no se abrió"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d túneles no se abrieron"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d tunnel ne s'est pas ouvert"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d tunnels ne se sont pas ouverts"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d tunnel non si è aperto"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d tunnel non si sono aperti"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "トンネル %d 件が開けませんでした"
+                }
+              }
+            }
+          }
+        },
+        "pt": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d túnel não abriu"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d túneis não abriram"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d туннеля не открылись"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d туннелей не открылось"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d туннель не открылся"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d туннелей не открылось"
+                }
+              }
+            }
+          }
+        },
+        "uk": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d тунелі не відкрилися"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d тунелів не відкрилося"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d тунель не відкрився"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d тунелів не відкрилося"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%d 条隧道未能打开"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "forward_report_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portweiterleitung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port forwarding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reenvío de puertos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirection de ports"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port forwarding"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポート転送"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reencaminhamento de portas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проброс портов"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокидання портів"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端口转发"
+          }
+        }
+      }
+    },
     "group_delete_message": {
       "extractionState": "manual",
       "localizations": {
@@ -8719,6 +8981,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "SSH 密钥"
+          }
+        }
+      }
+    },
+    "host_clipboard_write": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In die Zwischenablage schreiben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write to the clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir en el portapapeles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrire dans le presse-papiers"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrittura negli appunti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボードへの書き込み"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrever na área de transferência"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись в буфер обмена"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запис у буфер обміну"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入剪贴板"
+          }
+        }
+      }
+    },
+    "host_clipboard_write_supporting": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviert Schreibzugriff auf die Zwischenablage per OSC 52"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables OSC 52 clipboard writes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Habilita la escritura del portapapeles con OSC 52"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active l'écriture du presse-papiers via OSC 52"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abilita la scrittura negli appunti con OSC 52"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OSC 52 によるクリップボードへの書き込みを有効にします"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativa a escrita na área de transferência com OSC 52"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает запись в буфер обмена через OSC 52"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вмикає запис у буфер обміну через OSC 52"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用通过 OSC 52 写入剪贴板"
           }
         }
       }
@@ -12895,61 +13287,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "8080:localhost:8080\nbindAddr:8443:server:443"
+            "value": "8080:localhost:8080\n-R 9000:localhost:3000"
           }
         }
       }
@@ -12960,61 +13352,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Regel pro Zeile: [lokalPort:remoteHost:remotePort] oder [bind:lokalPort:remoteHost:remotePort]. Optionales -L-Präfix."
+            "value": "Eine Regel pro Zeile: [Adresse:]Port:Host:HostPort. -L (Standard) lauscht auf dem Telefon, -R auf dem Server. Ohne Adresse nur Loopback."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One rule per line: [localPort:remoteHost:remotePort] or [bindAddr:localPort:remoteHost:remotePort]. Optional -L prefix."
+            "value": "One rule per line: [bindAddr:]port:host:hostPort. -L (the default) listens on the phone, -R on the server. No bind address means loopback."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una regla por línea: [puertoLocal:hostRemoto:puertoRemoto] o [bind:puertoLocal:hostRemoto:puertoRemoto]. Prefijo -L opcional."
+            "value": "Una regla por línea: [dirección:]puerto:host:puertoHost. -L (por defecto) escucha en el teléfono, -R en el servidor. Sin dirección, solo loopback."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une règle par ligne : [portLocal:hôteDistant:portDistant] ou [bind:portLocal:hôteDistant:portDistant]. Préfixe -L facultatif."
+            "value": "Une règle par ligne : [adresse:]port:hôte:portHôte. -L (par défaut) écoute sur le téléphone, -R sur le serveur. Sans adresse, loopback seulement."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una regola per riga: [portaLocale:hostRemoto:portaRemota] oppure [bind:portaLocale:hostRemoto:portaRemota]. Prefisso -L facoltativo."
+            "value": "Una regola per riga: [indirizzo:]porta:host:portaHost. -L (predefinito) ascolta sul telefono, -R sul server. Senza indirizzo, solo loopback."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1行1ルール：[ローカルポート:リモートホスト:リモートポート] または [バインドアドレス:ローカルポート:リモートホスト:リモートポート]。-L プレフィックスは省略可。"
+            "value": "1行1ルール：[アドレス:]ポート:ホスト:ホストポート。-L（既定）はこの端末で、-R はサーバーで待ち受けます。アドレスなしはループバックのみ。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma regra por linha: [portaLocal:hostRemoto:portaRemota] ou [bind:portaLocal:hostRemoto:portaRemota]. Prefixo -L opcional."
+            "value": "Uma regra por linha: [endereço:]porta:host:portaHost. -L (predefinido) escuta no telemóvel, -R no servidor. Sem endereço, apenas loopback."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "По одному правилу на строку: [localPort:remoteHost:remotePort] или [bindAddr:localPort:remoteHost:remotePort]. Префикс -L необязателен."
+            "value": "По одному правилу на строку: [адрес:]порт:хост:портХоста. -L (по умолчанию) слушает на телефоне, -R — на сервере. Без адреса — только loopback."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Одне правило на рядок: [локПорт:хостВіддалений:портВіддалений] або [bind:локПорт:хостВіддалений:портВіддалений]. Префікс -L необов'язковий."
+            "value": "Одне правило на рядок: [адреса:]порт:хост:портХоста. -L (типово) слухає на телефоні, -R — на сервері. Без адреси — лише loopback."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每行一条规则：[本地端口:远程主机:远程端口] 或 [绑定地址:本地端口:远程主机:远程端口]。可加 -L 前缀。"
+            "value": "每行一条规则：[地址:]端口:主机:主机端口。-L（默认）在手机上监听，-R 在服务器上监听。不写地址则仅限回环。"
           }
         }
       }
@@ -13470,6 +13862,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "SFTP：起始目录"
+          }
+        }
+      }
+    },
+    "host_section_terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナル"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Терминал"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Термінал"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端"
           }
         }
       }
@@ -15622,138 +16079,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法保存"
-          }
-        }
-      }
-    },
-    "ios_forwarding_inactive_many": {
-      "comment": "iOS only — no Android counterpart. Translated for this app rather than imported, so unlike the rest it has not been through the Android app's review. Worth checking with a native speaker before release.",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d Portweiterleitungsregeln sind nicht aktiv"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d port forwarding rules are not active"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d reglas de reenvío de puertos no están activas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d règles de redirection de port ne sont pas actives"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d regole di port forwarding non sono attive"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d 件のポート転送ルールが有効になっていません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d regras de redirecionamento de porta não estão ativas"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d правил переадресации портов не активны"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d правил переадресації портів не активні"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$d 条端口转发规则未生效"
-          }
-        }
-      }
-    },
-    "ios_forwarding_inactive_one": {
-      "comment": "iOS only — no Android counterpart. Translated for this app rather than imported, so unlike the rest it has not been through the Android app's review. Worth checking with a native speaker before release.",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Portweiterleitungsregel ist nicht aktiv"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A port forwarding rule is not active"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una regla de reenvío de puertos no está activa"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une règle de redirection de port n'est pas active"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una regola di port forwarding non è attiva"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ポート転送ルールが有効になっていません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma regra de redirecionamento de porta não está ativa"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Правило переадресации порта не активно"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Правило переадресації порту не активне"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一条端口转发规则未生效"
           }
         }
       }
@@ -32570,6 +32895,71 @@
         }
       }
     },
+    "sftp_not_a_directory": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Verzeichnis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a directory"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es una carpeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n'est pas un dossier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è una cartella"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディレクトリではありません"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é uma pasta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не каталог"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це не каталог"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是目录"
+          }
+        }
+      }
+    },
     "sftp_nothing_to_download": {
       "extractionState": "manual",
       "localizations": {
@@ -32761,6 +33151,201 @@
           "stringUnit": {
             "state": "translated",
             "value": "粘贴"
+          }
+        }
+      }
+    },
+    "sftp_path_cancel_cd": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скасувати"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "sftp_path_edit_cd": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar la ruta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le chemin"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica percorso"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスを編集"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar o caminho"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить путь"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Змінити шлях"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑路径"
+          }
+        }
+      }
+    },
+    "sftp_path_go_cd": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu diesem Pfad gehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to this path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a esta ruta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à ce chemin"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai a questo percorso"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このパスへ移動"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir para este caminho"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перейти по этому пути"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перейти за цим шляхом"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转到此路径"
           }
         }
       }
@@ -34191,6 +34776,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在上传 %1$@"
+          }
+        }
+      }
+    },
+    "terminal_clipboard_disable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattiva"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無効にする"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вимкнути"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
+    "terminal_clipboard_from_host": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Host hat in die Zwischenablage geschrieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host wrote to the clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host ha escrito en el portapapeles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'hôte a écrit dans le presse-papiers"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'host ha scritto negli appunti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホストがクリップボードに書き込みました"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O host escreveu na área de transferência"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Узел записал в буфер обмена"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вузол записав у буфер обміну"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机写入了剪贴板"
           }
         }
       }

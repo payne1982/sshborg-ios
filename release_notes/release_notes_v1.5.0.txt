@@ -1,0 +1,60 @@
+<en-US>
+• Added OSC 52 support: a host may write to the clipboard once you switch it on in that host's settings, and no server can read the clipboard.
+• Port forwarding now does -R as well, and a tunnel that cannot open no longer takes the connection with it.
+• In the SFTP browser, you can now write the path by hand, including ~ and ..
+• The host editor has a Terminal section, with mosh and the clipboard.
+</en-US>
+<it-IT>
+• Aggiunto il supporto per OSC 52: un host può scrivere negli appunti se lo attivi nelle sue impostazioni, e nessun server può leggerli.
+• Il port forwarding ora fa anche -R, e un tunnel che non si apre non si porta più via la connessione.
+• Nel browser SFTP ora puoi scrivere il percorso a mano, anche con ~ e ..
+• L'editor dell'host ha una sezione Terminale, con mosh e gli appunti.
+</it-IT>
+<de-DE>
+• OSC 52 wird unterstützt: Ein Host darf in die Zwischenablage schreiben, wenn Sie es in seinen Einstellungen einschalten, und kein Server kann sie lesen.
+• Portweiterleitung kann jetzt auch -R, und ein Tunnel, der nicht öffnet, reißt die Verbindung nicht mehr mit.
+• Im SFTP-Browser können Sie den Pfad jetzt selbst schreiben, auch mit ~ und ..
+• Der Host-Editor hat einen Abschnitt Terminal, mit mosh und der Zwischenablage.
+</de-DE>
+<es-ES>
+• Añadido soporte de OSC 52: un host puede escribir en el portapapeles si lo activas en sus ajustes, y ningún servidor puede leerlo.
+• El reenvío de puertos ahora también hace -R, y un túnel que no se abre ya no se lleva por delante la conexión.
+• En el navegador SFTP ahora puedes escribir la ruta a mano, también con ~ y ..
+• El editor del host tiene una sección Terminal, con mosh y el portapapeles.
+</es-ES>
+<fr-FR>
+• Prise en charge d'OSC 52 : un hôte peut écrire dans le presse-papiers si vous l'activez dans ses réglages, et aucun serveur ne peut le lire.
+• La redirection de ports fait maintenant aussi -R, et un tunnel qui ne s'ouvre pas n'emporte plus la connexion.
+• Dans le navigateur SFTP, vous pouvez maintenant écrire le chemin vous-même, y compris ~ et ..
+• L'éditeur d'hôte a une section Terminal, avec mosh et le presse-papiers.
+</fr-FR>
+<pt-PT>
+• Adicionado suporte de OSC 52: um host pode escrever na área de transferência se o ativar nas definições dele, e nenhum servidor a pode ler.
+• O reencaminhamento de portas agora também faz -R, e um túnel que não abre já não leva a ligação com ele.
+• No navegador SFTP pode agora escrever o caminho à mão, incluindo ~ e ..
+• O editor do host tem uma secção Terminal, com o mosh e a área de transferência.
+</pt-PT>
+<uk>
+• Додано підтримку OSC 52: вузол може записувати в буфер обміну, якщо ввімкнути це в його налаштуваннях, а жоден сервер не може його читати.
+• Прокидання портів тепер уміє й -R, а тунель, який не відкрився, більше не забирає з собою зʼєднання.
+• У браузері SFTP тепер можна написати шлях вручну, зокрема з ~ та ..
+• Редактор вузла має розділ «Термінал», з mosh і буфером обміну.
+</uk>
+<ru-RU>
+• Добавлена поддержка OSC 52: узел может записывать в буфер обмена, если включить это в его настройках, а ни один сервер не может его читать.
+• Проброс портов теперь умеет и -R, а туннель, который не открылся, больше не уносит с собой соединение.
+• В браузере SFTP теперь можно написать путь вручную, в том числе с ~ и ..
+• В редакторе узла появился раздел «Терминал», с mosh и буфером обмена.
+</ru-RU>
+<zh-CN>
+• 新增 OSC 52 支持：在主机设置里开启后，该主机可以写入剪贴板；任何服务器都无法读取剪贴板。
+• 端口转发现在也支持 -R；某条隧道打不开也不再连带断开连接。
+• SFTP 浏览器中现在可以手动输入路径，也支持 ~ 和 ..
+• 主机编辑器新增“终端”分区，包含 mosh 和剪贴板。
+</zh-CN>
+<ja-JP>
+• OSC 52 に対応しました。ホストの設定でオンにするとそのホストがクリップボードに書き込めます。どのサーバーもクリップボードを読み取ることはできません。
+• ポート転送が -R にも対応し、開けないトンネルがあっても接続が切れなくなりました。
+• SFTP ブラウザで、パスを手で書けるようになりました（~ や .. も使えます）。
+• ホストの編集画面に「ターミナル」セクションができ、mosh とクリップボードの設定がまとまりました。
+</ja-JP>

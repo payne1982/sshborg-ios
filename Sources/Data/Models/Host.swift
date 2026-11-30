@@ -42,8 +42,9 @@ struct Host: Identifiable, Hashable, Codable, FetchableRecord, MutablePersistabl
     /// Newline-separated `known_hosts` lines for each jump host, one per hop.
     var jumpHostKeys: String?
 
-    /// Newline-separated local forwarding rules in SSH `-L` syntax,
-    /// `[bindAddr:]localPort:remoteHost:remotePort`.
+    /// Newline-separated forwarding rules in ssh's own syntax,
+    /// `[-L|-R] [bindAddr:]port:host:hostPort`; no prefix means `-L`. See
+    /// ``PortForwarding/parseList(_:)``.
     var portForwardings: String?
 
     /// `simple` uses ``jumpHosts``; `host_list` uses ``jumpHostIdList``.
@@ -129,6 +130,21 @@ struct Host: Identifiable, Hashable, Codable, FetchableRecord, MutablePersistabl
     /// What to run on the server when `mosh-server` is not what a
     /// non-interactive shell finds on its PATH. `nil` means `mosh-server`.
     var moshCommand: String?
+
+    /// Whether a program on this host may put text on the device clipboard
+    /// with `OSC 52`. Android's `8586af9` (#22), and off for every host that
+    /// exists and every host in an older backup.
+    ///
+    /// Per host because what it grants is trust in a machine, not a
+    /// convenience: anything able to write to the terminal can use it — a log
+    /// being tailed, a file that gets `cat`-ed, the login message of a server
+    /// somebody else runs — and what it overwrites is the clipboard of a phone,
+    /// which often holds what a password manager put there a moment ago.
+    ///
+    /// Only the write. The read form, which asks the terminal to type the
+    /// clipboard back into the session, is never answered, whatever this says:
+    /// see ``TerminalSession/clipboardRead(source:)``.
+    var clipboardWrite: Bool = false
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID

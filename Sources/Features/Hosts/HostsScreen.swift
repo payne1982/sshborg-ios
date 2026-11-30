@@ -576,9 +576,15 @@ private struct HostRow: View {
                 // one that gives way when the width runs out, since the name
                 // above already says which host this is; the time keeps its
                 // own width and is never the part that is cut.
-                HStack(spacing: 0) {
+                //
+                // The address is in the body face, not the fixed-width one, as
+                // on Android since `8878022`: it is read, not compared column
+                // by column with the one above, and the fixed face cost a list
+                // already short of width a fifth of it. One face for both also
+                // puts them on one baseline, which the alignment says anyway.
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text(verbatim: "\(host.username)@\(host.hostname):\(String(host.port))")
-                        .font(.caption.monospaced())
+                        .font(.caption)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     // A host that has never been connected says nothing,

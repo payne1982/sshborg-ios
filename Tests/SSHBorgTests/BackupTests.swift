@@ -461,7 +461,7 @@ final class BackupTests: XCTestCase {
     /// it gets checked rather than assumed.
     func testTheVersionSaysWhatTheFileActuallyCarries() async throws {
         let archive = try await service.export()
-        XCTAssertEqual(archive.version, 10)
+        XCTAssertEqual(archive.version, 11)
     }
 
     // MARK: - The mosh fields, carried for Android's sake

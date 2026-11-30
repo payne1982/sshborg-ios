@@ -23,7 +23,7 @@ final class AppDatabaseTests: XCTestCase {
         }
     }
 
-    /// The Android Room entity has these 28 columns, its version 15. A mismatch
+    /// The Android Room entity has these 29 columns, its version 16. A mismatch
     /// means the shared JSON backup would silently drop a field.
     ///
     /// It has already earned its keep: `sftpShowHidden` was added to the model,
@@ -40,8 +40,8 @@ final class AppDatabaseTests: XCTestCase {
                     "portForwardings", "jumpMode", "jumpHostIdList", "sftpStartMode",
                     "sftpStartDir", "sftpShowHidden", "allowLegacyCiphers",
                     "groupId", "color", "position", "connectCount",
-                    // Carried for the backup's sake, read by nothing here.
                     "mosh", "moshFamily", "moshPorts", "moshCommand",
+                    "clipboardWrite",
                 ]
             )
         }
@@ -73,7 +73,8 @@ final class AppDatabaseTests: XCTestCase {
             mosh: true,
             moshFamily: "ipv6",
             moshPorts: "60010-60020",
-            moshCommand: "/usr/local/bin/mosh-server"
+            moshCommand: "/usr/local/bin/mosh-server",
+            clipboardWrite: true
         )
 
         let saved = try await repository.save(host)
@@ -86,6 +87,7 @@ final class AppDatabaseTests: XCTestCase {
         XCTAssertEqual(loaded.parsedSFTPStartMode, .fixed)
         XCTAssertTrue(loaded.agentForwarding)
         XCTAssertTrue(loaded.allowLegacyCiphers)
+        XCTAssertTrue(loaded.clipboardWrite)
     }
 
     func testDefaultsMatchAndroidEntity() async throws {

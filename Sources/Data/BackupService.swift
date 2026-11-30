@@ -82,7 +82,8 @@ struct BackupService {
                     mosh: host.mosh,
                     moshFamily: host.moshFamily,
                     moshPorts: host.moshPorts,
-                    moshCommand: host.moshCommand
+                    moshCommand: host.moshCommand,
+                    clipboardWrite: host.clipboardWrite
                 )
             },
             settings: currentSettings()
@@ -241,7 +242,8 @@ struct BackupService {
             mosh: entry.mosh,
             moshFamily: entry.moshFamily,
             moshPorts: entry.moshPorts,
-            moshCommand: entry.moshCommand
+            moshCommand: entry.moshCommand,
+            clipboardWrite: entry.clipboardWrite
         )
         host.lastConnected = entry.lastConnected
         return host

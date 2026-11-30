@@ -387,6 +387,12 @@ extension LocalizedStringResource {
     /// Use text
     static let extraKeyUseText = LocalizedStringResource("extra_key_use_text")
 
+    /// %d tunnels did not open
+    static let forwardNotOpened = LocalizedStringResource("forward_not_opened")
+
+    /// Port forwarding
+    static let forwardReportTitle = LocalizedStringResource("forward_report_title")
+
     /// Delete "%1$@"? Its hosts will be kept, without a group.
     static let groupDeleteMessage = LocalizedStringResource("group_delete_message")
 
@@ -413,6 +419,12 @@ extension LocalizedStringResource {
 
     /// SSH Key
     static let hostAuthSshKey = LocalizedStringResource("host_auth_ssh_key")
+
+    /// Write to the clipboard
+    static let hostClipboardWrite = LocalizedStringResource("host_clipboard_write")
+
+    /// Enables OSC 52 clipboard writes
+    static let hostClipboardWriteSupporting = LocalizedStringResource("host_clipboard_write_supporting")
 
     /// %1$@ (copy)
     static let hostCloneLabel = LocalizedStringResource("host_clone_label")
@@ -588,10 +600,10 @@ extension LocalizedStringResource {
     /// Terminal: Mosh to %1$@, then ssh to this host. SFTP uses the whole chain.
     static let hostMoshViaBastion = LocalizedStringResource("host_mosh_via_bastion")
 
-    /// 8080:localhost:8080 bindAddr:8443:server:443
+    /// 8080:localhost:8080 -R 9000:localhost:3000
     static let hostPortForwardingPlaceholder = LocalizedStringResource("host_port_forwarding_placeholder")
 
-    /// One rule per line: [localPort:remoteHost:remotePort] or [bindAddr:localPort:remoteHos…
+    /// One rule per line: [bindAddr:]port:host:hostPort. -L (the default) listens on the pho…
     static let hostPortForwardingSupporting = LocalizedStringResource("host_port_forwarding_supporting")
 
     /// Reset accepted host keys
@@ -614,6 +626,9 @@ extension LocalizedStringResource {
 
     /// SFTP: Starting Directory
     static let hostSectionStartDirectory = LocalizedStringResource("host_section_start_directory")
+
+    /// Terminal
+    static let hostSectionTerminal = LocalizedStringResource("host_section_terminal")
 
     /// Show hidden files
     static let hostSftpShowHidden = LocalizedStringResource("host_sftp_show_hidden")
@@ -713,12 +728,6 @@ extension LocalizedStringResource {
 
     /// Could not save
     static let iosErrorSaveFailed = LocalizedStringResource("ios_error_save_failed")
-
-    /// %1$d port forwarding rules are not active
-    static let iosForwardingInactiveMany = LocalizedStringResource("ios_forwarding_inactive_many")
-
-    /// A port forwarding rule is not active
-    static let iosForwardingInactiveOne = LocalizedStringResource("ios_forwarding_inactive_one")
 
     /// Colour
     static let iosGroupColour = LocalizedStringResource("ios_group_colour")
@@ -1470,6 +1479,9 @@ extension LocalizedStringResource {
     /// New folder
     static let sftpNewFolderCd = LocalizedStringResource("sftp_new_folder_cd")
 
+    /// Not a directory
+    static let sftpNotADirectory = LocalizedStringResource("sftp_not_a_directory")
+
     /// Nothing to download
     static let sftpNothingToDownload = LocalizedStringResource("sftp_nothing_to_download")
 
@@ -1478,6 +1490,15 @@ extension LocalizedStringResource {
 
     /// Paste
     static let sftpPaste = LocalizedStringResource("sftp_paste")
+
+    /// Cancel
+    static let sftpPathCancelCd = LocalizedStringResource("sftp_path_cancel_cd")
+
+    /// Edit path
+    static let sftpPathEditCd = LocalizedStringResource("sftp_path_edit_cd")
+
+    /// Go to this path
+    static let sftpPathGoCd = LocalizedStringResource("sftp_path_go_cd")
 
     /// Preparing…
     static let sftpPreparing = LocalizedStringResource("sftp_preparing")
@@ -1544,6 +1565,12 @@ extension LocalizedStringResource {
 
     /// Uploading %1$@
     static let sftpUploading = LocalizedStringResource("sftp_uploading")
+
+    /// Disable
+    static let terminalClipboardDisable = LocalizedStringResource("terminal_clipboard_disable")
+
+    /// The host wrote to the clipboard
+    static let terminalClipboardFromHost = LocalizedStringResource("terminal_clipboard_from_host")
 
     /// Connecting…
     static let terminalConnecting = LocalizedStringResource("terminal_connecting")

@@ -5,8 +5,8 @@ import SwiftUI
 /// Tells the user when a port forwarding rule did not come up.
 ///
 /// It only appears on failure, and that is the whole point of it. A rule that
-/// fails to bind — the port is taken, or it is below 1024 and iOS will not let
-/// an app have it — leaves a perfectly working terminal next to a forwarded
+/// fails to bind — the port is taken, it is below 1024 and iOS will not let an
+/// app have it, or for `-R` the server said no — leaves a perfectly working terminal next to a forwarded
 /// port that silently is not there. Without this the first sign would be some
 /// other program failing to connect to localhost, which is a long way from the
 /// cause.
@@ -30,12 +30,10 @@ struct ForwardingNotice: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
 
-                    Text(
-                        failures.count == 1
-                            ? String(localized: .iosForwardingInactiveOne)
-                            : String(localized: .iosForwardingInactiveMany)
-                                .replacingOccurrences(of: "%1$d", with: "\(failures.count)")
-                    )
+                    // Android's own words since its "Tunnel" pass, with their
+                    // plurals, rather than the two lines this app had written
+                    // for itself before there were any.
+                    Text(Plural.string("forward_not_opened", count: failures.count))
                     .font(.subheadline.weight(.semibold))
 
                     Spacer(minLength: 0)
@@ -65,10 +63,10 @@ struct ForwardingNotice: View {
     }
 
     private func description(of status: PortForwarder.Status) -> String {
-        let rule = status.rule
-        let route = "\(rule.bindAddress):\(rule.localPort) → \(rule.remoteHost):\(rule.remotePort)"
-
-        guard let failure = status.failure, !failure.isEmpty else { return route }
-        return "\(route) — \(failure)"
+        // The rule as it was written, since that is the line to go and fix,
+        // then the reason in the words of whoever refused it.
+        let rule = status.rule.spec
+        guard let failure = status.failure, !failure.isEmpty else { return rule }
+        return "\(rule) — \(failure)"
     }
 }

@@ -102,6 +102,17 @@ struct HostRepository {
         }
     }
 
+    /// Takes the clipboard away from a host, or gives it back. Only the one
+    /// column, so a tab refusing it cannot overwrite an edit made meanwhile.
+    func updateClipboardWrite(id: Int64, to allowed: Bool) async throws {
+        try await database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE hosts SET clipboardWrite = ? WHERE id = ?",
+                arguments: [allowed, id]
+            )
+        }
+    }
+
     /// Persists the `known_hosts` lines of the hops, one per line.
     ///
     /// Only used in `simple` jump mode, where the hops are text on this record

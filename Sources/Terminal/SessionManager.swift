@@ -2,6 +2,7 @@
 
 import Foundation
 import Perception
+import UIKit
 
 /// The open terminal tabs. Counterpart of the Android `SessionManager`.
 ///
@@ -16,8 +17,25 @@ final class SessionManager {
     /// Where each tab asks how long a mosh session may outlive its network.
     @PerceptionIgnored private let moshSessionMinutes: () -> Int
 
-    init(moshSessionMinutes: @escaping () -> Int = { MoshPatience.defaultMinutes }) {
+    /// Whether the app lock is covering the screen, so a tab on screen is
+    /// nonetheless not being looked at.
+    @PerceptionIgnored private let isCovered: @MainActor () -> Bool
+
+    init(
+        moshSessionMinutes: @escaping () -> Int = { MoshPatience.defaultMinutes },
+        isCovered: @escaping @MainActor () -> Bool = { false }
+    ) {
         self.moshSessionMinutes = moshSessionMinutes
+        self.isCovered = isCovered
+    }
+
+    /// Whether somebody can see `session` right now: it is the tab on screen,
+    /// the app is in front, and the lock is not over it. What a host writing to
+    /// the clipboard is held to.
+    func isInFrontOfSomebody(_ session: TerminalSession) -> Bool {
+        selectedID == session.id
+            && UIApplication.shared.applicationState == .active
+            && !isCovered()
     }
 
     /// The tab currently on screen, and the whole answer to whether the
@@ -47,6 +65,10 @@ final class SessionManager {
     func open(host: Host, hosts: HostRepository, keys: SSHKeyRepository) -> TerminalSession {
         let session = TerminalSession(host: host, hosts: hosts, keys: keys)
         session.moshSessionMinutes = moshSessionMinutes
+        session.isInFrontOfSomebody = { [weak self, weak session] in
+            guard let self, let session else { return false }
+            return self.isInFrontOfSomebody(session)
+        }
         // Typing `exit` takes the tab with it. The session notices the shell has
         // gone but cannot remove itself from a list it does not own.
         session.onShellExited = { [weak self] ended in self?.close(ended) }

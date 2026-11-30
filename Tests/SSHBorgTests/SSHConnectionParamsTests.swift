@@ -12,24 +12,25 @@ final class SSHConnectionParamsTests: XCTestCase {
 
     // MARK: - Port forwarding
 
-    func testThreePartForwardingUsesLoopbackBind() {
+    func testThreePartForwardingIsLocalAndNamesNoAddress() {
         let rules = PortForwarding.parseList("8080:localhost:80")
         XCTAssertEqual(rules, [
-            PortForwarding(bindAddress: "127.0.0.1", localPort: 8080, remoteHost: "localhost", remotePort: 80)
+            PortForwarding(bindAddress: nil, bindPort: 8080, targetHost: "localhost", targetPort: 80)
         ])
+        XCTAssertEqual(rules.first?.direction, .local)
     }
 
     func testFourPartForwardingUsesExplicitBind() {
         let rules = PortForwarding.parseList("0.0.0.0:5432:db.internal:5432")
         XCTAssertEqual(rules, [
-            PortForwarding(bindAddress: "0.0.0.0", localPort: 5432, remoteHost: "db.internal", remotePort: 5432)
+            PortForwarding(bindAddress: "0.0.0.0", bindPort: 5432, targetHost: "db.internal", targetPort: 5432)
         ])
     }
 
     func testMultipleRulesOnSeparateLines() {
         let rules = PortForwarding.parseList("8080:localhost:80\n3306:db:3306")
         XCTAssertEqual(rules.count, 2)
-        XCTAssertEqual(rules[1].remoteHost, "db")
+        XCTAssertEqual(rules[1].targetHost, "db")
     }
 
     /// A malformed line must be skipped rather than failing the connection.
@@ -38,16 +39,60 @@ final class SSHConnectionParamsTests: XCTestCase {
         8080:localhost:80
         this is not a rule
         notaport:host:80
+        -R
+        -R 9000::80
+        -X 9000:localhost:80
 
         3306:db:3306
         """)
-        XCTAssertEqual(rules.map(\.localPort), [8080, 3306])
+        XCTAssertEqual(rules.map(\.bindPort), [8080, 3306])
     }
 
     /// The Android parser tolerates a leading `-L`, so this one must too.
     func testLeadingDashLIsAccepted() {
         let rules = PortForwarding.parseList("-L 8080:localhost:80")
-        XCTAssertEqual(rules.first?.localPort, 8080)
+        XCTAssertEqual(rules.first?.bindPort, 8080)
+        XCTAssertEqual(rules.first?.direction, .local)
+    }
+
+    // MARK: - -R (Android's `573a45c` and its PortForwardParseTest)
+
+    func testDashRIsARemoteRule() {
+        XCTAssertEqual(PortForwarding.parseList("-R 9000:localhost:3000"), [
+            PortForwarding(
+                bindAddress: nil, bindPort: 9000, targetHost: "localhost", targetPort: 3000, direction: .remote
+            )
+        ])
+    }
+
+    func testTheDirectionIsReadInEitherCaseAndWithoutASpace() {
+        let rules = PortForwarding.parseList("-r 9000:localhost:3000\n-R9001:a:1\n-l 8080:b:2")
+        XCTAssertEqual(rules.map(\.direction), [.remote, .remote, .local])
+        XCTAssertEqual(rules.map(\.bindPort), [9000, 9001, 8080])
+    }
+
+    func testARemoteRuleMayAskForEveryInterface() {
+        let rule = PortForwarding.parseList("-R *:9000:localhost:3000").first
+        XCTAssertEqual(rule?.bindAddress, "*")
+        XCTAssertEqual(rule?.direction, .remote)
+    }
+
+    /// libssh2 would send 0.0.0.0 for a missing address, so the forwarder never
+    /// leaves it missing: no address is the server's loopback, `*` is OpenSSH's
+    /// empty string, anything else goes as written.
+    func testWhatTheServerIsAskedToListenOn() {
+        func address(_ line: String) -> String? {
+            PortForwarding.parseList(line).first.map(PortForwarder.serverBindAddress(for:))
+        }
+        XCTAssertEqual(address("-R 9000:localhost:3000"), "localhost")
+        XCTAssertEqual(address("-R *:9000:localhost:3000"), "")
+        XCTAssertEqual(address("-R :9000:localhost:3000"), "localhost")
+        XCTAssertEqual(address("-R 10.0.0.5:9000:localhost:3000"), "10.0.0.5")
+    }
+
+    func testEveryRuleIsShownBackInItsOwnSyntax() {
+        let rules = PortForwarding.parseList("8080:localhost:80\n-R *:9000:pi.lan:22")
+        XCTAssertEqual(rules.map(\.spec), ["-L 8080:localhost:80", "-R *:9000:pi.lan:22"])
     }
 
     func testEmptyInputYieldsNoRules() {

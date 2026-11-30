@@ -37,10 +37,14 @@ final class AppEnvironment {
         self.keys = SSHKeyRepository(database)
         self.groups = HostGroupRepository(database)
         self.preferences = preferences
-        self.sessions = SessionManager(moshSessionMinutes: { preferences.moshSessionMinutes })
+        let lock = AppLock(preferences: preferences)
+        self.lock = lock
+        self.sessions = SessionManager(
+            moshSessionMinutes: { preferences.moshSessionMinutes },
+            isCovered: { lock.isLocked }
+        )
         self.browsers = SFTPBrowsers()
         self.transfers = TransferManager()
-        self.lock = AppLock(preferences: preferences)
     }
 
     /// The real, on-disk environment.

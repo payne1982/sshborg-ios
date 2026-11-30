@@ -37,13 +37,17 @@ final class SFTPRowTapUITests: XCTestCase {
         let trust = app.buttons["Trust"].firstMatch
         if trust.waitForExistence(timeout: 8) { trust.tap() }
 
-        // A row's label is its name joined to its size and date, so the year
-        // identifies one.
+        // A file's row, picked by name. "The first row with a year in it" was
+        // the rule until 30/11/2026, when a folder appeared ahead of the file in
+        // that home directory and the tap opened the folder instead — exactly
+        // what a folder's row should do. A row's label is its name joined to its
+        // size and date, so the name is matched as a prefix.
+        let file = environment["SSHBORG_UITEST_EDITOR_FILE"] ?? "sshborg-editor-sample.conf"
         let row = app.buttons
-            .matching(NSPredicate(format: "label CONTAINS[c] %@", "202"))
+            .matching(NSPredicate(format: "label BEGINSWITH[c] %@", file))
             .firstMatch
         guard row.waitForExistence(timeout: 45) else {
-            throw XCTSkip("the listing never arrived, or holds nothing datable")
+            throw XCTSkip("the listing never arrived, or '\(file)' is not in that home directory")
         }
         shot("50-listing")
 

@@ -137,7 +137,12 @@ final class ExtraBarEditorUITests: XCTestCase {
 
         // Duplicating a preset is the documented way to start a bar of your
         // own, so it is also the way into the editor with something in it.
-        let twoRow = button(startingWith: "Natural ×2")
+        // The comma is what tells the preset from the copies earlier runs left
+        // in "Your bars": a row's label is its name joined to its keys, so
+        // "Natural ×2 (copy)" also starts with "Natural ×2" — and on 30/11/2026
+        // the first of those sat under the navigation bar, where it could not
+        // be pressed.
+        let twoRow = button(startingWith: "Natural ×2,")
         XCTAssertTrue(twoRow.waitForExistence(timeout: 5), "the two-row preset is not listed:\n\(app.debugDescription)")
         twoRow.press(forDuration: 1.2)
 

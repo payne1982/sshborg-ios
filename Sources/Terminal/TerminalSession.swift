@@ -105,6 +105,24 @@ final class TerminalSession: Identifiable {
     /// the forwarded port simply is not there.
     private(set) var forwardingStatus: [PortForwarder.Status] = []
 
+    /// A fresh value each time this host put text on the clipboard with
+    /// `OSC 52`, for the screen to say so; `nil` once the notice is gone.
+    ///
+    /// Never silent, because a clipboard that changes with no visible cause is
+    /// the surprise this feature has to avoid. A new value every time, so a
+    /// second write while the notice is still up restarts it rather than
+    /// passing unseen.
+    private(set) var clipboardNotice: UUID?
+
+    /// Whether somebody is looking at this tab: it is the one on screen, the
+    /// app is in front, and the lock is not covering it. Set by
+    /// ``SessionManager``; a tab made by a test is never looked at.
+    @PerceptionIgnored var isInFrontOfSomebody: @MainActor () -> Bool = { false }
+
+    /// Counts clipboard requests, so that of several in flight only the last
+    /// one is allowed to land — see ``hostAskedToWriteClipboard(_:)``.
+    @PerceptionIgnored private var clipboardRequests = 0
+
     /// Set when the user closed the session, so returning to the foreground does
     /// not resurrect something they deliberately ended.
     @PerceptionIgnored private var closedByUser = false
@@ -1463,12 +1481,69 @@ final class TerminalSession: Identifiable {
     }
 }
 
+// MARK: - OSC 52
+
+extension TerminalSession {
+
+    /// The host asking to put `text` on the clipboard. Android's `8586af9`.
+    ///
+    /// Three gates, and none of them is in the parser:
+    ///
+    /// - **the host's own switch**, read from the row at the moment of the
+    ///   request rather than from the copy this tab was opened with, so the
+    ///   editor — or the notice's own Disable — is in force at once;
+    /// - **somebody looking**: the tab on screen, the app in front. The
+    ///   sessions outlive the screen and keep parsing in the background, and
+    ///   nothing is kept for later — a request nobody is there for is dropped,
+    ///   because a clipboard changing minutes afterwards for no visible reason
+    ///   is exactly what must not happen;
+    /// - **the lock**, since a covered screen is not somebody looking at it.
+    ///
+    /// Asked twice, before and after reading the row, because the read is a
+    /// suspension and the app can leave the front in between.
+    func hostAskedToWriteClipboard(_ text: String) {
+        guard !text.isEmpty, isInFrontOfSomebody(), let id = host.id else { return }
+
+        clipboardRequests += 1
+        let request = clipboardRequests
+
+        Task { @MainActor [weak self, hosts] in
+            guard let row = try? await hosts.fetch(id: id), row.clipboardWrite else { return }
+            guard let self, request == self.clipboardRequests, self.isInFrontOfSomebody() else { return }
+
+            UIPasteboard.general.string = text
+            self.clipboardNotice = UUID()
+        }
+    }
+
+    /// Takes the clipboard away from this host, which is what the notice's
+    /// Disable does.
+    ///
+    /// Written to the host row and not held for this tab: it shows in the host
+    /// editor afterwards and holds for the next session. Somebody surprised by
+    /// their clipboard changing wants it to stop, not to stop until they come
+    /// back.
+    func refuseClipboardFromHost() {
+        clipboardNotice = nil
+        clipboardRequests += 1
+        host.clipboardWrite = false
+        guard let id = host.id else { return }
+        Task { [hosts] in try? await hosts.updateClipboardWrite(id: id, to: false) }
+    }
+
+    /// The notice timed out or was dismissed. Only the one that is showing: a
+    /// newer write in the meantime has a notice of its own.
+    func clipboardNoticeWentAway(_ notice: UUID) {
+        if clipboardNotice == notice { clipboardNotice = nil }
+    }
+}
+
 /// Adapts SwiftTerm's delegate to ``TerminalSession``.
 ///
 /// The protocol is not main-actor annotated, but every call originates from
 /// UIKit on the main thread, so `assumeIsolated` states that fact rather than
 /// paying for a hop that would reorder terminal output.
-private final class TerminalDelegateBridge: TerminalViewDelegate {
+final class TerminalDelegateBridge: TerminalViewDelegate {
 
     weak var session: TerminalSession?
 
@@ -1502,13 +1577,29 @@ private final class TerminalDelegateBridge: TerminalViewDelegate {
         }
     }
 
+    /// `OSC 52`, the write, already decoded by SwiftTerm. Only a request:
+    /// whether it lands is ``TerminalSession/hostAskedToWriteClipboard(_:)``'s
+    /// decision. SwiftTerm calls this for `OSC 52` and nothing else — a copy the
+    /// user makes from a selection goes to the pasteboard on its own.
     func clipboardCopy(source: TerminalView, content: Data) {
         guard let text = String(data: content, encoding: .utf8) else { return }
-        MainActor.assumeIsolated { UIPasteboard.general.string = text }
+        MainActor.assumeIsolated { session?.hostAskedToWriteClipboard(text) }
     }
 
+    /// `OSC 52`, the read — `ESC ] 52 ; c ; ?` — and it is never answered.
+    ///
+    /// SwiftTerm types whatever this returns back into the session, so
+    /// answering would let anything able to write to the terminal walk off with
+    /// the clipboard: a line of a log being tailed, a file that gets `cat`-ed,
+    /// the login message of a server somebody else runs. On a phone that is
+    /// quite often what a password manager put there a moment ago. Up to 1.4.0
+    /// this returned the pasteboard, to every host, without a word.
+    ///
+    /// Not behind the host's switch either: that grants the write and only the
+    /// write, as on Android, where a test holds the terminal to answering
+    /// nothing. `ClipboardOscTests` does the same here.
     func clipboardRead(source: TerminalView) -> Data? {
-        MainActor.assumeIsolated { UIPasteboard.general.string.map { Data($0.utf8) } }
+        nil
     }
 
     func iTermContent(source: TerminalView, content: ArraySlice<UInt8>) {}

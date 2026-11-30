@@ -42,8 +42,8 @@ final class ConnectionPlannerTests: XCTestCase {
         let params = await planner.params(for: host, auth: auth, hostKeyPolicy: .acceptOnce)
 
         XCTAssertEqual(params.portForwardings.count, 2)
-        XCTAssertEqual(params.portForwardings.first?.localPort, 8080)
-        XCTAssertEqual(params.portForwardings.first?.remoteHost, "internal")
+        XCTAssertEqual(params.portForwardings.first?.bindPort, 8080)
+        XCTAssertEqual(params.portForwardings.first?.targetHost, "internal")
         XCTAssertEqual(params.portForwardings.last?.bindAddress, "127.0.0.1")
     }
 

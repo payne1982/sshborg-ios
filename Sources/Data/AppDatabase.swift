@@ -162,6 +162,15 @@ final class AppDatabase: Sendable {
             }
         }
 
+        // Android's Room migration 15 -> 16: whether this host may write to
+        // the clipboard with OSC 52. Off for every host that already exists:
+        // an upgrade must not grant a machine the clipboard.
+        migrator.registerMigration("v6") { db in
+            try db.alter(table: "hosts") { t in
+                t.add(column: "clipboardWrite", .boolean).notNull().defaults(to: false)
+            }
+        }
+
         return migrator
     }
 }

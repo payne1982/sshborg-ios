@@ -48,6 +48,11 @@ struct SFTPScreen: View {
     /// name, which is unique within one directory and is all a selection has to
     /// survive — it is cleared whenever the listing changes underneath it.
     @State private var selection = Set<SFTPEntry.ID>()
+    /// The path bar turned into a field, and what is typed in it. Android's
+    /// pencil from `493a2f2`: the bar itself becomes the field, rather than a
+    /// dialog opening over it.
+    @State private var typedPath: String?
+    @FocusState private var isTypingPath: Bool
     @State private var editMode: EditMode = .inactive
     @State private var bulkDeleting: [SFTPEntry] = []
 
@@ -591,7 +596,69 @@ struct SFTPScreen: View {
         .accessibilityIdentifier("sftp-cut-bar")
     }
 
+    @ViewBuilder
     private func breadcrumb(_ model: SFTPModel) -> some View {
+        if typedPath != nil {
+            pathField(model)
+        } else {
+            HStack(spacing: 0) {
+                crumbs(model)
+                Button {
+                    typedPath = model.path
+                    isTypingPath = true
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.footnote)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                }
+                .accessibilityLabel(Text(.sftpPathEditCd))
+                .accessibilityIdentifier("sftp-path-edit")
+            }
+        }
+    }
+
+    /// The bar as a field. Whatever is typed is a shell habit — `~`, `..`, a
+    /// bare name — and the model resolves it; a path that is not a folder
+    /// keeps the field open, with the reason in the error report.
+    private func pathField(_ model: SFTPModel) -> some View {
+        let text = Binding(get: { typedPath ?? "" }, set: { typedPath = $0 })
+        let go: () -> Void = {
+            Task {
+                if await model.navigate(typed: typedPath ?? "") { typedPath = nil }
+            }
+        }
+
+        return HStack(spacing: 8) {
+            TextField(String(localized: .sftpPathEditCd), text: text)
+                .font(.footnote.monospaced())
+                .plainTextEntry()
+                .keyboardType(.URL)
+                .submitLabel(.go)
+                .focused($isTypingPath)
+                .onSubmit { go() }
+                .accessibilityIdentifier("sftp-path-field")
+
+            Button { go() } label: {
+                Image(systemName: "arrow.right.circle.fill")
+            }
+            .accessibilityLabel(Text(.sftpPathGoCd))
+            .accessibilityIdentifier("sftp-path-go")
+
+            Button {
+                typedPath = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(.sftpPathCancelCd))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private func crumbs(_ model: SFTPModel) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
@@ -610,7 +677,7 @@ struct SFTPScreen: View {
                         .id(index)
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.leading, 12)
                 .padding(.vertical, 8)
             }
             .onValueChange(of: model.path) { _ in
