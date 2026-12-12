@@ -804,8 +804,14 @@ extension LocalizedStringResource {
     /// Name already taken
     static let iosSftpMoveConflictTitle = LocalizedStringResource("ios_sftp_move_conflict_title")
 
-    /// Upload…
+    /// Upload
     static let iosSftpUpload = LocalizedStringResource("ios_sftp_upload")
+
+    /// Photos
+    static let iosSftpUploadPhotos = LocalizedStringResource("ios_sftp_upload_photos")
+
+    /// Compatible photos
+    static let iosSftpUploadPhotosCompatible = LocalizedStringResource("ios_sftp_upload_photos_compatible")
 
     /// Connecting to %1$@…
     static let iosTerminalConnecting = LocalizedStringResource("ios_terminal_connecting")

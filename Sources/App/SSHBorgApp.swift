@@ -14,6 +14,12 @@ struct SSHBorgApp: App {
     /// before anything is drawn, and come down only once the gate says so.
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        // Photos copied for an upload the last run never finished. Nothing is
+        // uploading yet, so all of them are leftovers.
+        PickedPhoto.sweep()
+    }
+
     var body: some Scene {
         WindowGroup {
             // The audit that wrapped every view body missed this one, because it

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import SwiftUI
+import PhotosUI
 import UIKit
 import Perception
 
@@ -42,6 +43,17 @@ struct SFTPScreen: View {
     @State private var renameInput = ""
     @State private var deleting: SFTPEntry?
     @State private var isPickingUpload = false
+
+    /// The library, as a second source for uploads: the Files picker above has
+    /// no Photos in it. See ``PickedPhoto``.
+    @State private var isPickingPhotos = false
+    /// Set by the menu item just before the picker opens: the originals, or
+    /// whatever iOS considers most compatible. iOS does the converting.
+    @State private var photoEncoding: PhotosPickerItem.EncodingDisambiguationPolicy = .current
+    @State private var pickedPhotos: [PhotosPickerItem] = []
+    /// Photos still being handed over by the library. Not instant: one kept
+    /// in iCloud has to be downloaded first, and a long video takes a while.
+    @State private var photosArriving = 0
     @State private var uploadConflict: UploadConflict?
 
     /// Names of the entries ticked in selection mode. `SFTPEntry.id` is the
@@ -138,12 +150,36 @@ struct SFTPScreen: View {
             ) { result in
                 handlePickedFiles(result, model: model)
             }
+            .photosPicker(
+                isPresented: $isPickingPhotos,
+                selection: $pickedPhotos,
+                selectionBehavior: .ordered,
+                matching: .any(of: [.images, .videos]),
+                preferredItemEncoding: photoEncoding
+            )
+            .onValueChange(of: pickedPhotos) { items in
+                guard !items.isEmpty else { return }
+                pickedPhotos = []
+                Task { await receivePhotos(items, model: model) }
+            }
+            .overlay {
+                if photosArriving > 0 {
+                    ProgressView()
+                        .controlSize(.large)
+                        .padding(24)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("sftp-photos-arriving")
+                }
+            }
             .alert(
                 String(localized: .sftpConflictTitle),
                 isPresented: .init(get: { uploadConflict != nil }, set: { if !$0 { uploadConflict = nil } }),
                 presenting: uploadConflict
             ) { conflict in
-                Button(String(localized: .actionCancel), role: .cancel) { uploadConflict = nil }
+                Button(String(localized: .actionCancel), role: .cancel) {
+                    if let pending = uploadConflict { PickedPhoto.discard(pending.localURL) }
+                    uploadConflict = nil
+                }
                 Button(String(localized: .actionKeepBoth)) {
                     let pending = conflict
                     uploadConflict = nil
@@ -355,8 +391,24 @@ struct SFTPScreen: View {
                             newFolderName = ""
                             isCreatingFolder = true
                         }
-                        Button(String(localized: .iosSftpUpload), systemImage: "arrow.up.doc") {
-                            isPickingUpload = true
+                        // A submenu rather than three more items at the top:
+                        // the top level stays what it was, and the three
+                        // sources read as answers to "Upload".
+                        Menu {
+                            Button(String(localized: .hostMenuFiles), systemImage: "folder") {
+                                isPickingUpload = true
+                            }
+                            Button(String(localized: .iosSftpUploadPhotos), systemImage: "photo.on.rectangle") {
+                                pickPhotos(.current)
+                            }
+                            Button(
+                                String(localized: .iosSftpUploadPhotosCompatible),
+                                systemImage: "photo.on.rectangle.angled"
+                            ) {
+                                pickPhotos(.compatible)
+                            }
+                        } label: {
+                            Label(String(localized: .iosSftpUpload), systemImage: "arrow.up.doc")
                         }
                         Button(String(localized: .sftpRefreshCd), systemImage: "arrow.clockwise") {
                             Task { await model.refresh() }
@@ -434,7 +486,7 @@ struct SFTPScreen: View {
     private func handlePickedFiles(_ result: Result<[URL], Error>, model: SFTPModel) {
         guard case .success(let urls) = result else { return }
 
-        for url in urls {
+        for (index, url) in urls.enumerated() {
             let name = url.lastPathComponent
 
             if model.existingNames.contains(name) {
@@ -447,14 +499,54 @@ struct SFTPScreen: View {
                         existing: model.existingNames
                     )
                 )
+                // Whatever is not going up is not worth keeping a copy of.
+                urls[(index + 1)...].forEach(PickedPhoto.discard)
                 break
             }
             startUpload(url, named: name, model: model)
         }
     }
 
+    private func pickPhotos(_ encoding: PhotosPickerItem.EncodingDisambiguationPolicy) {
+        photoEncoding = encoding
+        isPickingPhotos = true
+    }
+
+    /// Turns the library's picks into files and sends them down the same path
+    /// as a pick from Files, conflicts and all. In the order they were ticked.
+    private func receivePhotos(_ items: [PhotosPickerItem], model: SFTPModel) async {
+        photosArriving += 1
+        defer { photosArriving -= 1 }
+
+        var urls: [URL] = []
+        var failures: [FileFailure] = []
+        for (index, item) in items.enumerated() {
+            do {
+                guard let photo = try await item.loadTransferable(type: PickedPhoto.self) else {
+                    throw CocoaError(.fileReadUnsupportedScheme)
+                }
+                urls.append(photo.url)
+            } catch {
+                // The library never says what it was called, so the position
+                // in the selection is the only name there is.
+                failures.append(FileFailure(
+                    name: "\(String(localized: .iosSftpUploadPhotos)) \(index + 1)",
+                    error: error
+                ))
+            }
+        }
+
+        if !failures.isEmpty {
+            model.report = ErrorReport(title: String(localized: .errorUploadFailed), failures: failures)
+        }
+        handlePickedFiles(.success(urls), model: model)
+    }
+
     private func startUpload(_ url: URL, named name: String, model: SFTPModel) {
-        guard let session = model.activeSession else { return }
+        guard let session = model.activeSession else {
+            PickedPhoto.discard(url)
+            return
+        }
 
         // A file picked outside the sandbox needs its access opened, and it must
         // stay open for the whole upload, not just this function.
@@ -469,6 +561,7 @@ struct SFTPScreen: View {
                 try? await Task.sleep(nanoseconds: 200_000_000)
             }
             if needsScope { url.stopAccessingSecurityScopedResource() }
+            PickedPhoto.discard(url)
             await model.refresh()
         }
     }
