@@ -201,7 +201,7 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
         // The emulator's thread, and the only consumer of the queue: one task,
         // so the order the far end sent its frames in is the order the screen
         // gets them in.
-        tasks.append(Task { @MainActor [weak self] in
+        let screenPump = Task { @MainActor [weak self] in
             guard let stream = self?.screen else { return }
             for await write in stream {
                 guard let self else { return }
@@ -219,7 +219,8 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
                     }
                 }
             }
-        })
+        }
+        tasks.append(screenPump)
 
         // Everything the sockets hear, turned into one more thing the loop has
         // to deal with. The framework delivers on its own queue; the loop is the
@@ -237,6 +238,11 @@ final class MoshTerminalTransport: TerminalTransport, @unchecked Sendable {
             let end = await transport.pump()
             await transport.socket.close()
             transport.toScreen.finish()
+            // Everything already queued reaches the screen before the end is
+            // told to anybody. The far end's goodbye carries its last frame,
+            // and whoever reads the screen on hearing of the end — the report
+            // of a jump refused at once does — must find that frame on it.
+            await screenPump.value
             transport.reportOutOfContact.finish()
             // After the sockets are gone, and in this order: whoever is waiting
             // on the end wakes up to a transport that has already let go of

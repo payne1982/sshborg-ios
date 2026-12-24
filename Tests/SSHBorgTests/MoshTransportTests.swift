@@ -423,6 +423,50 @@ final class MoshTransportTests: XCTestCase {
         XCTAssertEqual(try server.read(try XCTUnwrap(ack.first)).instruction.ackNumber, UInt64.max)
     }
 
+    /// The goodbye carries the far end's last screen, and it is applied.
+    ///
+    /// A shell that prints and exits in the same instant — an `ssh` refused at
+    /// once with `; exit` behind it — has its last words only here. Dropping
+    /// the diff left the screen on the prompt from before; found against a
+    /// real mosh-server by `MoshRoadTests` on 24/12/2026.
+    func testTheGoodbyeCarriesTheLastScreenAndItIsApplied() throws {
+        try transport.onDatagram(server.frame(old: 0, new: 1, bytes: Data("$ ".utf8)), now: 0)
+        try transport.onDatagram(
+            server.frame(old: 1, new: UInt64.max, bytes: Data("ssh: Connection refused\r\n".utf8)), now: 10
+        )
+
+        XCTAssertTrue(transport.counterpartyShutdown)
+        XCTAssertEqual(listener.hostBytes, [Data("$ ".utf8), Data("ssh: Connection refused\r\n".utf8)])
+
+        let ack = try transport.tick(now: 600)
+        XCTAssertEqual(try server.read(try XCTUnwrap(ack.first)).instruction.ackNumber, UInt64.max)
+    }
+
+    /// The far end repeats its goodbye until it hears back, each copy with the
+    /// same diff; the screen takes it once.
+    func testARepeatedGoodbyeIsAppliedOnce() throws {
+        try transport.onDatagram(server.frame(old: 0, new: 1, bytes: Data("$ ".utf8)), now: 0)
+        for now in [10, 260, 510] as [MoshTime] {
+            try transport.onDatagram(server.frame(old: 1, new: UInt64.max, bytes: Data("bye".utf8)), now: now)
+        }
+
+        XCTAssertEqual(listener.hostBytes, [Data("$ ".utf8), Data("bye".utf8)])
+    }
+
+    /// A goodbye computed against a state the screen does not hold is not
+    /// applied — the same rule as any frame — and is still acknowledged.
+    func testAGoodbyeAgainstAStateWeDoNotHoldIsAcknowledgedButNotApplied() throws {
+        try transport.onDatagram(server.frame(old: 0, new: 1, bytes: Data("$ ".utf8)), now: 0)
+        try transport.onDatagram(server.frame(old: 7, new: UInt64.max, bytes: Data("garbled".utf8)), now: 10)
+
+        XCTAssertTrue(transport.counterpartyShutdown)
+        XCTAssertEqual(listener.hostBytes, [Data("$ ".utf8)])
+        XCTAssertEqual(listener.returnRequests, [7])
+
+        let ack = try transport.tick(now: 600)
+        XCTAssertEqual(try server.read(try XCTUnwrap(ack.first)).instruction.ackNumber, UInt64.max)
+    }
+
     // MARK: - The path
 
     /// Mosh aims at a 1280-byte *IP* datagram, so what we may put in a UDP

@@ -186,6 +186,70 @@ final class MoshRoadTests: XCTestCase {
         XCTAssertTrue(typed, "the ssh line never reached the bastion's shell:\n\(screenText(of: session))")
     }
 
+    /// A jump that the bastion's ssh refuses at once is reported, not taken
+    /// for a logout.
+    ///
+    /// The target is the same machine on port 1, where nothing listens, so the
+    /// inner ssh prints *Connection refused* and returns; `; exit` then takes
+    /// the bastion's shell with it and mosh ends as cleanly as after a real
+    /// logout. What tells the two apart is the clock, and what this pins is
+    /// that the whole round — the line out, ssh's refusal, the shell exiting,
+    /// mosh's goodbye — fits inside ``BastionHop/failedWithin`` on a real
+    /// server, and that ssh's own words reach the panel.
+    func testAJumpRefusedAtOnceIsReportedWithWhatSshSaid() async throws {
+        var bastion = Host(label: "bastion", hostname: target.host, username: target.username)
+        bastion.port = target.port
+        bastion.mosh = true
+        let savedBastion = try await hosts.save(bastion)
+
+        var destination = Host(label: "closed", hostname: target.host, username: target.username)
+        destination.port = 1
+        destination.jumpMode = Host.JumpMode.hostList.rawValue
+        destination.jumpHostIdList = Host.formatIDList([savedBastion.id!])
+        let savedDestination = try await hosts.save(destination)
+
+        let session = TerminalSession(host: savedDestination, hosts: hosts, keys: keys)
+        var exitedToHostList = false
+        session.onShellExited = { _ in exitedToHostList = true }
+        defer {
+            session.disconnect()
+            let until = Date().addingTimeInterval(0.4)
+            while Date() < until { RunLoop.current.run(mode: .default, before: until) }
+        }
+
+        await session.connect()
+        await session.connect(acceptHostKey: true)
+        await session.connect(password: target.password)
+
+        if case .moshUnavailable(let failure) = session.phase {
+            throw XCTSkip("no mosh session on \(target.host): \(failure.reason) — \(failure.detail ?? "")")
+        }
+        guard case .connected = session.phase else {
+            return XCTFail("expected a mosh session to the bastion, got \(session.phase)")
+        }
+
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
+            if case .disconnected = session.phase { break }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard case .disconnected(let reason) = session.phase else {
+            return XCTFail("the session never ended:\n\(screenText(of: session))")
+        }
+
+        XCTAssertFalse(exitedToHostList, "a refused jump was taken for a logout and the tab closed")
+        let sentence = String(localized: .terminalJumpEndedAtOnce)
+        XCTAssertTrue(reason?.hasPrefix(sentence) == true, "not reported as a failed jump: \(reason ?? "nil")")
+        // Whether the terminal marks the row ssh's reason wrapped onto as a
+        // continuation is up to how the far end drew it, so the claim is about
+        // the words, not where the rows break.
+        print("JUMP-REASON: \((reason ?? "nil").debugDescription)")
+        XCTAssertTrue(
+            reason?.replacingOccurrences(of: "\n", with: "").localizedCaseInsensitiveContains("refused") == true,
+            "ssh's own reason did not reach the panel: \(reason ?? "nil")\n--- screen now:\n\(screenText(of: session))"
+        )
+    }
+
     /// The forwarded agent reaches the shell **mosh** runs, not only an SSH one.
     ///
     /// It used to be asked for only by the shell channel, which a mosh session

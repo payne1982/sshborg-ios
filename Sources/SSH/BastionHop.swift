@@ -25,7 +25,25 @@ import Foundation
 /// question or a password prompt eats the line that was already in flight. One
 /// command, walked by a client that knows how to wait for its own prompts.
 ///
-/// Translated from Android's `BastionHop` (`0ed9722`).
+/// It ends with `; exit`, so that logging out of the target ends the session
+/// instead of leaving the person on a bastion they never asked to be on: the
+/// shell goes, `mosh-server` goes with it, and the tab closes the way it does
+/// for any other host. The `;` is the same property that makes it the wrong
+/// separator for chaining hops — it runs back on the bastion once ssh has
+/// exited — which here is exactly the moment the shell has nothing left to do.
+///
+/// A bare `exit`, and not `[ $? = 255 ] || exit` to keep ssh's own failures on
+/// screen. The line is typed into whatever login shell the bastion happens to
+/// run, and `$?` is not that shell's exit status everywhere: tcsh spells it
+/// `$status`, and fish has a parse error written specially for `$?`, which
+/// would mean the whole line is refused and **not even the ssh runs**. `exit`
+/// is the one word sh, bash, zsh, ash, fish and tcsh all read the same way.
+/// What it costs is ssh's error message, which the shell exiting behind it
+/// carries off the screen — and ``failedRatherThanLoggedOut(typedAt:endedAt:)``
+/// is how the session gets it back.
+///
+/// Translated from Android's `BastionHop` (`0ed9722`, and `62f01a3`/`4f6a55f`
+/// for the exit and the clock).
 enum BastionHop {
 
     /// A machine on the composed command line.
@@ -64,7 +82,45 @@ enum BastionHop {
         }
         if target.port != defaultPort { line += " -p \(target.port)" }
         line += " \(target.user)@\(target.host)"
+        line += "; exit"
         return line
+    }
+
+    /// How soon after the line is typed a clean end means the ssh failed rather
+    /// than somebody having logged out.
+    ///
+    /// Two seconds, and deliberately **mean**. Without ssh's exit status this
+    /// window is a guess, and the two ways of being wrong do not cost the same:
+    /// a failure reported as a logout costs a reconnection to see the reason
+    /// again, while a logout reported as a failure is the app telling somebody
+    /// something false about what just happened in front of them. A guess may
+    /// miss; it may not invent. (Android tried ten and came back to two, for
+    /// that reason: ten holds a real session opened by mistake and left at
+    /// once.)
+    ///
+    /// So what this catches is ssh's immediate refusals — a host key it will not
+    /// accept, no route, a connection refused, a name that does not resolve —
+    /// each printed before any prompt appears. Three wrong passwords and a
+    /// connection that times out take longer and are not caught: both lose a
+    /// message rather than invent one.
+    static let failedWithin: TimeInterval = 2
+
+    /// Whether a session that ended cleanly ended because this line failed.
+    ///
+    /// Asked of the clock because it cannot be asked of the shell: with `; exit`
+    /// on the line, ssh's own failure takes the bastion's shell with it and
+    /// arrives as an ordinary clean exit, indistinguishable from a logout. The
+    /// interval between the line going out and the session ending is ours, and
+    /// needs to know nothing about the shell on the other side.
+    ///
+    /// - Parameters:
+    ///   - typedAt: when the line went out, on a monotonic clock, or `nil` when
+    ///     no line was ever typed — every session that is not a jump walked from
+    ///     a bastion, and they all answer `false`.
+    ///   - endedAt: when the session ended, on the same clock.
+    static func failedRatherThanLoggedOut(typedAt: TimeInterval?, endedAt: TimeInterval) -> Bool {
+        guard let typedAt else { return false }
+        return (0...failedWithin).contains(endedAt - typedAt)
     }
 
     /// An IPv6 literal inside `-J` needs its brackets: `user@2001:db8::1:2222`

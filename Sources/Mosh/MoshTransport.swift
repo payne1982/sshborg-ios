@@ -376,7 +376,29 @@ final class MoshTransport {
         if instruction.newNumber == Self.shutdownNumber {
             // The far end is going away. Acknowledge it so it can stop retrying,
             // and stop pretending we hold its states.
+            //
+            // **But its goodbye carries its last screen.** The closing number
+            // replaces the next state number on a frame like any other, diff
+            // included, so whatever the far end's terminal did in its final
+            // moments — the shell's last words before it exited — arrives here
+            // and nowhere else. Dropping it lost exactly that: an `ssh` typed
+            // into a bastion that was refused at once, `; exit` behind it, and
+            // the screen still showed the prompt from before the line was typed,
+            // neither the line nor ssh's reason. Found on 24/12/2026 by
+            // `MoshRoadTests`, against a real mosh-server.
+            //
+            // Applied once — the retries that follow carry the same diff, and
+            // `highestState` stops them — and only against a state we hold or
+            // can return to, the same rule as any frame. Otherwise the screen
+            // is left as it was, which is no worse than before.
             counterpartyShutdown = true
+            if highestState != Self.shutdownNumber {
+                if !instruction.diff.isEmpty, holdsOrReturns(to: instruction.oldNumber) {
+                    try applyHostDiff(instruction.diff)
+                }
+                heldState = Self.shutdownNumber
+                highestState = Self.shutdownNumber
+            }
             ackNumber = Self.shutdownNumber
             pendingDataAck = true
             return arrival(fresh: fresh)
@@ -399,54 +421,24 @@ final class MoshTransport {
         // dealt with above, before this can refuse it.
         guard instruction.newNumber > highestState else { return arrival(fresh: fresh) }
 
-        if instruction.oldNumber != heldState {
-            // We keep one state, the live terminal, so a diff against anything
-            // else is unusable and applying it would corrupt the screen. But we
-            // can be put back: if the screen can return to what this frame was
-            // computed against, the frame is applied on top and supersedes what
-            // we had, being the newer state.
-            if listener?.onReturnToState(instruction.oldNumber) ?? false {
-                returnedToState += 1
-                heldState = instruction.oldNumber
-            } else {
-                staleFrames += 1
-                lastStaleFrame = "old=\(instruction.oldNumber) new=\(instruction.newNumber) "
-                    + "held=\(heldState)"
-                // Acknowledged *now*, not in `ackDelay`. The delay exists to
-                // batch acknowledgements, which is right when one is merely
-                // owed; here the far end is sending frames we cannot use and
-                // will go on doing so until it learns which state we hold, so
-                // every millisecond of batching is a millisecond of the screen
-                // not moving. In Android's lab this turned a 1.3-second stall at
-                // the start of every session into one round trip.
-                pendingDataAck = true
-                nextAckTime = now
-                return arrival(fresh: fresh)
-            }
+        if !holdsOrReturns(to: instruction.oldNumber) {
+            staleFrames += 1
+            lastStaleFrame = "old=\(instruction.oldNumber) new=\(instruction.newNumber) "
+                + "held=\(heldState)"
+            // Acknowledged *now*, not in `ackDelay`. The delay exists to
+            // batch acknowledgements, which is right when one is merely
+            // owed; here the far end is sending frames we cannot use and
+            // will go on doing so until it learns which state we hold, so
+            // every millisecond of batching is a millisecond of the screen
+            // not moving. In Android's lab this turned a 1.3-second stall at
+            // the start of every session into one round trip.
+            pendingDataAck = true
+            nextAckTime = now
+            return arrival(fresh: fresh)
         }
 
         if !instruction.diff.isEmpty {
-            // Consecutive host bytes go to the listener as one piece, and empty
-            // ones not at all. A diff is a list of actions, and nothing stops a
-            // far end making it thousands of tiny ones: each was a separate
-            // entry in the screen's queue, all before the loop's next look at
-            // how far behind the screen is. An audit on 30/10/2026 showed 24 KB
-            // of valid diff making 4,096 empty entries. Same bytes, same order.
-            var run = Data()
-            for action in try MoshDiffs.decodeHostDiff(instruction.diff) {
-                switch action {
-                case .hostBytes(let bytes):
-                    run.append(bytes)
-                    continue
-                case .resize(let width, let height):
-                    if !run.isEmpty { listener?.onHostBytes(run); run = Data() }
-                    listener?.onHostResize(width: width, height: height)
-                case .echoAck(let number):
-                    if !run.isEmpty { listener?.onHostBytes(run); run = Data() }
-                    listener?.onEchoAck(number)
-                }
-            }
-            if !run.isEmpty { listener?.onHostBytes(run) }
+            try applyHostDiff(instruction.diff)
         }
 
         heldState = instruction.newNumber
@@ -461,6 +453,47 @@ final class MoshTransport {
         // being slow to say where we are is the one thing we cannot afford.
         pendingDataAck = true
         return arrival(fresh: fresh)
+    }
+
+    /// Whether a frame computed against state `old` can be applied: it is the
+    /// state the screen holds, or one the screen can be put back to.
+    ///
+    /// We keep one state, the live terminal, so a diff against anything else
+    /// is unusable and applying it would corrupt the screen. But we can be put
+    /// back: if the screen can return to what this frame was computed against,
+    /// the frame is applied on top and supersedes what we had, being the newer
+    /// state.
+    private func holdsOrReturns(to old: UInt64) -> Bool {
+        if old == heldState { return true }
+        guard listener?.onReturnToState(old) ?? false else { return false }
+        returnedToState += 1
+        heldState = old
+        return true
+    }
+
+    /// Hands a frame's host diff to the listener.
+    private func applyHostDiff(_ diff: Data) throws {
+        // Consecutive host bytes go to the listener as one piece, and empty
+        // ones not at all. A diff is a list of actions, and nothing stops a
+        // far end making it thousands of tiny ones: each was a separate
+        // entry in the screen's queue, all before the loop's next look at
+        // how far behind the screen is. An audit on 30/10/2026 showed 24 KB
+        // of valid diff making 4,096 empty entries. Same bytes, same order.
+        var run = Data()
+        for action in try MoshDiffs.decodeHostDiff(diff) {
+            switch action {
+            case .hostBytes(let bytes):
+                run.append(bytes)
+                continue
+            case .resize(let width, let height):
+                if !run.isEmpty { listener?.onHostBytes(run); run = Data() }
+                listener?.onHostResize(width: width, height: height)
+            case .echoAck(let number):
+                if !run.isEmpty { listener?.onHostBytes(run); run = Data() }
+                listener?.onEchoAck(number)
+            }
+        }
+        if !run.isEmpty { listener?.onHostBytes(run) }
     }
 
     private func arrival(fresh: Bool) -> Arrival { fresh ? .fresh : .duplicate }

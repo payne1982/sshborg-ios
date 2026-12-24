@@ -7098,6 +7098,71 @@
         }
       }
     },
+    "extra_key_action_disconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déconnecter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnetti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切断"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desligar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключиться"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Від’єднатися"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断开连接"
+          }
+        }
+      }
+    },
     "extra_key_action_keyboard": {
       "extractionState": "manual",
       "localizations": {
@@ -7354,6 +7419,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换按键栏"
+          }
+        }
+      }
+    },
+    "extra_key_action_tap_click": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen als Klick"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap as click"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque como clic"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toucher comme clic"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocco come click"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップをクリックに"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque como clique"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Касание как щелчок"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дотик як клік"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按当作点击"
           }
         }
       }
@@ -28995,6 +29125,136 @@
         }
       }
     },
+    "settings_tap_click_subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviert Mausklicks mit einem einzelnen Tippen, wenn die App Mausunterstützung anfordert, statt Tastatur und Titelleiste zu öffnen. Die Zusatztastenleiste hat eine Taste, die das für die laufende Sitzung ein- und ausschaltet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables mouse clicks with a single tap, when the app asks for mouse support, instead of opening the keyboard and the title bar. The extra key bar has a key that turns it on and off for the current session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa los clics de ratón con un toque simple, cuando la app pide soporte de ratón, en vez de abrir el teclado y la barra de título. La barra de teclas extra tiene una tecla que lo activa y desactiva para la sesión actual."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active les clics de souris avec un toucher simple, quand l’appli demande la souris, au lieu d’ouvrir le clavier et la barre de titre. La barre de touches a une touche qui l’active et le désactive pour la session en cours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abilita i click del mouse con un tocco singolo, quando l'app chiede il supporto del mouse, invece di aprire la tastiera e la barra del titolo. La barra tasti extra ha un tasto che lo accende e spegne per la sessione in corso."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリがマウスを要求しているとき、シングルタップでマウスクリックを送ります。キーボードとタイトルバーは開きません。拡張キーバーに、現在のセッションで切り替えるキーがあります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativa os cliques do rato com um toque simples, quando a app pede suporte de rato, em vez de abrir o teclado e a barra de título. A barra de teclas extra tem uma tecla que o liga e desliga para a sessão atual."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает щелчки мыши одиночным касанием, когда программа запрашивает поддержку мыши, вместо открытия клавиатуры и строки заголовка. На панели дополнительных клавиш есть клавиша, включающая это для текущего сеанса."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вмикає кліки миші одиночним дотиком, коли програма запитує підтримку миші, замість відкриття клавіатури та смуги заголовка. На панелі додаткових клавіш є клавіша, що вмикає це для поточного сеансу."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当程序请求鼠标支持时，用单次点按发出鼠标点击，而不是打开键盘和标题栏。额外按键栏中有一个按键，可为当前会话开启或关闭。"
+          }
+        }
+      }
+    },
+    "settings_tap_click_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mausklicks per Tippen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse clicks with touch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clics de ratón con el toque"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clics de souris au toucher"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click del mouse con il tocco"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップでマウスクリック"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliques do rato com o toque"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щелчки мыши касанием"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кліки миші дотиком"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用点按进行鼠标点击"
+          }
+        }
+      }
+    },
     "settings_terminal_bar_autohide_subtitle": {
       "extractionState": "manual",
       "localizations": {
@@ -35623,6 +35883,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "详情"
+          }
+        }
+      }
+    },
+    "terminal_jump_ended_at_once": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ssh vom Bastion-Host endete sofort"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ssh from the bastion ended at once"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ssh desde el bastión terminó de inmediato"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le ssh depuis le bastion s’est terminé aussitôt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ssh dal bastione è terminato subito"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "踏み台からの ssh がすぐに終了しました"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ssh a partir do bastião terminou de imediato"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh с бастиона завершился сразу же"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh з бастіона завершився одразу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从跳板机发出的 ssh 立即结束"
           }
         }
       }

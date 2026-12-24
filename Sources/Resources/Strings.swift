@@ -339,6 +339,9 @@ extension LocalizedStringResource {
     /// Extra key bars
     static let extraBarsTitle = LocalizedStringResource("extra_bars_title")
 
+    /// Disconnect
+    static let extraKeyActionDisconnect = LocalizedStringResource("extra_key_action_disconnect")
+
     /// Keyboard
     static let extraKeyActionKeyboard = LocalizedStringResource("extra_key_action_keyboard")
 
@@ -350,6 +353,9 @@ extension LocalizedStringResource {
 
     /// Switch bar
     static let extraKeyActionSwitch = LocalizedStringResource("extra_key_action_switch")
+
+    /// Tap as click
+    static let extraKeyActionTapClick = LocalizedStringResource("extra_key_action_tap_click")
 
     /// Word mode
     static let extraKeyActionWordMode = LocalizedStringResource("extra_key_action_word_mode")
@@ -1305,6 +1311,12 @@ extension LocalizedStringResource {
     /// Always-visible suggestion bar
     static let settingsSuggestionsBarStickyTitle = LocalizedStringResource("settings_suggestions_bar_sticky_title")
 
+    /// Enables mouse clicks with a single tap, when the app asks for mouse support, instead …
+    static let settingsTapClickSubtitle = LocalizedStringResource("settings_tap_click_subtitle")
+
+    /// Mouse clicks with touch
+    static let settingsTapClickTitle = LocalizedStringResource("settings_tap_click_title")
+
     /// In the terminal, the bar slides away and comes back when you tap the screen. Off keep…
     static let settingsTerminalBarAutohideSubtitle = LocalizedStringResource("settings_terminal_bar_autohide_subtitle")
 
@@ -1604,6 +1616,9 @@ extension LocalizedStringResource {
 
     /// Details
     static let terminalErrorDetails = LocalizedStringResource("terminal_error_details")
+
+    /// The ssh from the bastion ended at once
+    static let terminalJumpEndedAtOnce = LocalizedStringResource("terminal_jump_ended_at_once")
 
     /// Show or hide keyboard
     static let terminalKeyboardCd = LocalizedStringResource("terminal_keyboard_cd")

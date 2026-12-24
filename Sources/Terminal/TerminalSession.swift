@@ -809,6 +809,13 @@ final class TerminalSession: Identifiable {
     @PerceptionIgnored private var hopLastOutputAt = Date.distantPast
     @PerceptionIgnored private var hopTask: Task<Void, Never>?
 
+    /// When the line went out, on the monotonic clock, or `nil` when none ever
+    /// did. Read only as an interval — see
+    /// ``BastionHop/failedRatherThanLoggedOut(typedAt:endedAt:)`` — which is why
+    /// it is the system's uptime and not a `Date` an NTP sync could move while
+    /// somebody is logging in.
+    @PerceptionIgnored private var hopTypedAt: TimeInterval?
+
     /// Types the line once the login has settled.
     ///
     /// Settled means the output has stopped, not that a prompt has been
@@ -825,6 +832,7 @@ final class TerminalSession: Identifiable {
     /// line is taken rather than read.
     private func armHopCommand(_ command: String) {
         pendingHopCommand = command
+        hopTypedAt = nil
         hopArmedAt = Date()
         // Nothing may ever arrive — a shell that has already said everything it
         // had to say — so the silence is counted from here and not only from the
@@ -877,6 +885,10 @@ final class TerminalSession: Identifiable {
         pendingHopCommand = nil
         hopTask?.cancel()
         hopTask = nil
+        // Before the write and not after it: what is being timed is how long
+        // the far end took to come back, and a write that blocks is part of
+        // that.
+        hopTypedAt = ProcessInfo.processInfo.systemUptime
         transport?.write(Data((command + "\n").utf8))
     }
 
@@ -1067,10 +1079,24 @@ final class TerminalSession: Identifiable {
         // which read like a fault.
         let endedCleanly = end == .cleanExit
 
+        // A jump that ended before anybody could have logged out did not end, it
+        // failed. The `; exit` on the typed line closes the bastion's shell
+        // behind ssh, so what ssh had to say would otherwise leave with the tab
+        // and the person would be back at the host list with no reason given.
+        // Only a session that typed such a line can answer true here.
+        let jumpFailed = endedCleanly && BastionHop.failedRatherThanLoggedOut(
+            typedAt: hopTypedAt,
+            endedAt: ProcessInfo.processInfo.systemUptime
+        )
+
         // A shell that exited on its own is finished, and reconnecting it would
-        // undo what the user just did by typing `exit`.
+        // undo what the user just did by typing `exit`. A failed jump counts:
+        // dialling it again by itself would only fail the same way, and the
+        // panel has a Reconnect for when whatever ssh complained about is fixed.
         endedByRemote = endedCleanly
-        phase = .disconnected(reason: Self.disconnectionReason(for: end))
+        phase = .disconnected(reason: jumpFailed
+            ? Self.jumpFailureReason(screenTail: Self.screenTail(of: visibleRows()))
+            : Self.disconnectionReason(for: end))
 
         // `exit` closes the tab; anything else leaves the panel up.
         //
@@ -1080,7 +1106,53 @@ final class TerminalSession: Identifiable {
         // them the session ended is a second thing to dismiss. A connection that
         // died on its own is news, and the panel is where the last of the output
         // and a Reconnect button stay reachable.
-        if endedCleanly { onShellExited?(self) }
+        if endedCleanly && !jumpFailed { onShellExited?(self) }
+    }
+
+    /// The panel's text for a jump that ended at once: the sentence, and under
+    /// it what the screen last said, which is where ssh said why.
+    static func jumpFailureReason(screenTail: String?) -> String {
+        let sentence = String(localized: .terminalJumpEndedAtOnce)
+        guard let screenTail else { return sentence }
+        return sentence + "\n\n" + screenTail
+    }
+
+    /// The last thing the screen had to say, for the copyable half of a
+    /// disconnection report.
+    ///
+    /// The visible rows and not the scrollback: what ssh printed is the last
+    /// line or two of them, and over mosh a line reaches the history only when
+    /// the far end expresses the change as scrolling, which a failure that
+    /// prints two lines and exits never gets the chance to do. Blank rows at
+    /// the bottom go — the far end paints a whole screen whether or not it has
+    /// anything to put in it — and what is left is capped, because this is
+    /// pasted into an issue rather than read as a screen. `nil` when nothing is
+    /// left, so the panel shows no details instead of an empty block.
+    static func screenTail(of rows: [String], lines: Int = 12) -> String? {
+        var rows = rows[...]
+        while let last = rows.last, last.allSatisfy(\.isWhitespace) { rows = rows.dropLast() }
+        let tail = rows.suffix(lines)
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return tail.isEmpty ? nil : tail
+    }
+
+    /// The rows on screen, as text, with a row the terminal wrapped onto the
+    /// next joined back to it: on a phone's narrow screen ssh's one-line reason
+    /// is usually two rows, and what is pasted into an issue should read
+    /// "Connection refused" and not "refus" and "ed".
+    private func visibleRows() -> [String] {
+        let terminal = terminalView.getTerminal()
+        var rows: [String] = []
+        for row in 0..<terminal.rows {
+            guard let line = terminal.getLine(row: row) else { continue }
+            if line.isWrapped, let previous = rows.popLast() {
+                rows.append(previous + line.translateToString(trimRight: true))
+            } else {
+                rows.append(line.translateToString(trimRight: true))
+            }
+        }
+        return rows
     }
 
     // MARK: - Returning to the foreground
@@ -1354,6 +1426,7 @@ final class TerminalSession: Identifiable {
         hopTask?.cancel()
         hopTask = nil
         pendingHopCommand = nil
+        hopTypedAt = nil
         transport?.close()
         transport = nil
         forwarder?.stop()
