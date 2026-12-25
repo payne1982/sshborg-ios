@@ -20,6 +20,11 @@ final class TapAsClickUITests: XCTestCase {
         app.launchArguments += ["-SSHBorgDisableLock"]
         app.launchArguments += ["-security_reminder_dismissed", "YES", "-privacy_policy_accepted", "YES"]
         app.launchArguments += ["-tap_is_click", "YES"]
+        // The standard bar, whatever earlier runs left selected: the editor's
+        // own test duplicates bars and can leave a copy chosen, and a copy
+        // made before this key existed does not have it. The argument domain
+        // overrides the stored choice without touching it.
+        app.launchArguments += ["-extra_bar_selected", "preset:standard"]
         app.launch()
 
         let label = ProcessInfo.processInfo.environment["SSHBORG_UITEST_HOST_LABEL"] ?? "test-host"

@@ -178,6 +178,12 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # A mouse or trackpad's clicks arrive as pointer touches, with the
+        # button that made them, instead of being dressed up as a finger.
+        # Without it a right click could not be told from a left one, and the
+        # terminal could not hand either to an application that asked for the
+        # mouse (Android's 5babda9, #23). See MousePointerRecognizer.
+        UIApplicationSupportsIndirectInputEvents: true
         # JetBrains Mono Nerd Font Mono, the same file the Android build ships.
         # Without it every Powerline/Nerd glyph in a prompt renders as a box.
         # Registration fails silently if a name here is wrong, so

@@ -31,6 +31,14 @@ final class TerminalTouchHandling: NSObject {
     private let singleTap = UITapGestureRecognizer()
     private let wheelPan = UIPanGestureRecognizer()
     private let pinch = UIPinchGestureRecognizer()
+    private let mouse = MousePointerRecognizer()
+    private let hover = UIHoverGestureRecognizer()
+
+    /// The cell the last movement report named, so that moving inside one
+    /// cell says nothing: a pointer crossing a terminal sends tens of events a
+    /// cell, and the far end needs none of them twice. Presses and releases
+    /// are always sent. Android's `lastPointerCell`.
+    private var lastPointerCell: (col: Int, row: Int)?
 
     /// The menu the long press puts up. Held here rather than made on demand:
     /// an interaction has to be attached to the view before it can present.
@@ -117,6 +125,20 @@ final class TerminalTouchHandling: NSObject {
             swiftTermTap = tap
         }
 
+        // A real mouse or trackpad, before the taps can have it. See
+        // `MousePointerRecognizer`.
+        mouse.wantsPointer = { [weak self] in self?.pointerReports() ?? false }
+        mouse.report = { [weak self] kind, button, point, modifiers in
+            self?.reportPointer(kind, button: button, at: point, modifiers: modifiers)
+        }
+        mouse.cancelsTouchesInView = true
+        mouse.delegate = self
+        terminal.addGestureRecognizer(mouse)
+
+        hover.addTarget(self, action: #selector(handleHover(_:)))
+        hover.delegate = self
+        terminal.addGestureRecognizer(hover)
+
         singleTap.addTarget(self, action: #selector(handleSingleTap(_:)))
         singleTap.cancelsTouchesInView = false
         singleTap.delaysTouchesEnded = false
@@ -161,10 +183,39 @@ final class TerminalTouchHandling: NSObject {
     /// while the view is scrolled back into the history, where the cell under
     /// the finger is not the cell the far end believes is there.
     func tapIsAClick() -> Bool {
-        guard let terminal, divertsTap() else { return false }
+        divertsTap() && pointerReports()
+    }
+
+    /// Whether anything the pointer does goes to the application now: one is
+    /// asking for the mouse, no selection is up, and the view is not scrolled
+    /// back. Android's `reportsMouse`, which a real mouse needs and nothing
+    /// else — no switch: a mouse is a mouse.
+    func pointerReports() -> Bool {
+        guard let terminal else { return false }
         if terminal.selectionActive { return false }
         if terminal.canScroll && terminal.scrollPosition < 1 { return false }
         return terminal.getTerminal().mouseMode != .off
+    }
+
+    private func reportPointer(
+        _ kind: MousePointer.Kind, button: Int, at point: CGPoint, modifiers: UIKeyModifierFlags
+    ) {
+        guard let terminal else { return }
+        let cell = Self.cell(at: point, in: terminal)
+        if kind == .drag || kind == .hover {
+            if let last = lastPointerCell, last == (cell.col, cell.row) { return }
+        }
+        lastPointerCell = (cell.col, cell.row)
+        MousePointer.send(kind, button: button, cell: cell, modifiers: modifiers, to: terminal.getTerminal())
+    }
+
+    /// A pointer moving with no button down, which exists only for a real
+    /// mouse or trackpad. `?1003` asks for it, and it is how a menu lights up
+    /// under the pointer.
+    @objc private func handleHover(_ recognizer: UIHoverGestureRecognizer) {
+        guard let terminal, recognizer.state == .began || recognizer.state == .changed,
+              pointerReports() else { return }
+        reportPointer(.hover, button: 3, at: recognizer.location(in: terminal), modifiers: recognizer.modifierFlags)
     }
 
     /// The left button pressed and let go at the cell under `point`.
@@ -578,6 +629,9 @@ extension TerminalTouchHandling: UIGestureRecognizerDelegate {
     /// same rule `SessionTerminalView` applies to the scroll view's own pan.
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard let terminal else { return false }
+        // Decided in the recogniser itself, at the press, and the hover only
+        // ever listens.
+        if recognizer === mouse || recognizer === hover { return true }
         // SwiftTerm's own tap keeps its job — the keyboard, dismissing a
         // selection — unless this tap is a click, which ours sends.
         if recognizer === swiftTermTap { return !tapIsAClick() }
@@ -588,7 +642,7 @@ extension TerminalTouchHandling: UIGestureRecognizerDelegate {
         return true
     }
 
-    /// Only ever about ``singleTap``, and always yes for it.
+    /// Always yes for ``singleTap`` and the hover, always no for the pointer.
     ///
     /// Two tap recognisers that both want one tap are rivals by default: the
     /// first to recognise cancels the other. Ours must not be the one that
@@ -599,7 +653,12 @@ extension TerminalTouchHandling: UIGestureRecognizerDelegate {
         _ recognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
     ) -> Bool {
-        recognizer === singleTap || other === singleTap
+        // The hover listens beside everything, SwiftTerm's own link hover
+        // included. The pointer's press stops everything else: a click the
+        // application has had is not also a tap.
+        if recognizer === hover || other === hover { return true }
+        if recognizer === mouse || other === mouse { return false }
+        return recognizer === singleTap || other === singleTap
     }
 }
 
