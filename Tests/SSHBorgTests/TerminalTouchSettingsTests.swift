@@ -339,7 +339,9 @@ final class TerminalTouchSettingsTests: XCTestCase {
         XCTAssertTrue(terminal.selectionActive, "the output took the selection away")
 
         terminal.selectNone()
-        XCTAssertTrue(terminal.allowMouseReporting, "a tap is no longer a click for tmux")
+        // Off for good since Android's 1.24.0: SwiftTerm's own taps never click,
+        // and a tap is a click only through the session's tap-as-click switch.
+        XCTAssertFalse(terminal.allowMouseReporting, "SwiftTerm's taps would click again")
     }
 
     /// The blue flash of 26/09/2026: SwiftTerm tells UIKit that any range of

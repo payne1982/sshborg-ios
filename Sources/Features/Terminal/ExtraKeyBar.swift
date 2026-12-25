@@ -16,12 +16,23 @@ struct ExtraBarState {
     var wordMode = false
     var pinned = false
     var keyboardVisible = false
+    /// Whether a tap is handed to the application as a click, for this session.
+    var tapAsClick = false
+    /// Whether an application is asking for the mouse: without one the switch
+    /// changes nothing, and its key is drawn dimmed so as not to look ready.
+    var mouseWanted = false
 
     var onCtrlToggle: () -> Void = {}
     var onAltToggle: () -> Void = {}
     var onWordModeToggle: () -> Void = {}
     var onPinToggle: () -> Void = {}
     var onKeyboardToggle: () -> Void = {}
+    var onTapClickToggle: () -> Void = {}
+    var onDisconnect: () -> Void = {}
+
+    /// A tap is a click right now. The keyboard key then stands beside the
+    /// rows on every device, because it is the only way left to the keyboard.
+    var divertsTap: Bool { tapAsClick && mouseWanted }
 
     /// Raw bytes to the session. The session applies the sticky Ctrl/Alt.
     var onKey: (Data) -> Void = { _ in }
@@ -77,9 +88,16 @@ struct ExtraKeyBar: View {
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     /// The keyboard key, ahead of the first row, when this platform needs one
-    /// and the bar has not got its own.
+    /// and the bar has not got its own — or whenever a tap is a click.
+    ///
+    /// That second case is Android's (`8efbaa3`): while a tap goes to the
+    /// application, this key is the only thing that opens the keyboard, and it
+    /// may not be a key among the keys, because the rows scroll sideways and
+    /// anything in one can be scrolled out of reach. Even a bar with its own
+    /// keyboard key, and even on iPad.
     private var needsKeyboardKey: Bool {
-        !isPad && !editing && !bar.containsKeyboardAction
+        guard !editing else { return false }
+        return state.divertsTap || (!isPad && !bar.containsKeyboardAction)
     }
 
     var body: some View {
@@ -251,6 +269,31 @@ struct ExtraKeyBar: View {
                 action: select ?? state.onKeyboardToggle
             )
 
+        case .tapClick:
+            IconKey(
+                systemImage: "hand.tap",
+                label: String(localized: .extraKeyActionTapClick),
+                fontSize: bar.fontScale.pointSize,
+                fit: fit,
+                isActive: highlighted || state.tapAsClick,
+                action: select ?? state.onTapClickToggle
+            )
+            // Dim while no application asks for the mouse: the switch is on but
+            // changes nothing there, and a key that looks ready when it is idle
+            // tells a lie. Android draws it at 0.4 for the same reason.
+            .opacity(state.mouseWanted || editing ? 1 : 0.4)
+            .accessibilityAddTraits(state.tapAsClick ? .isSelected : [])
+
+        case .disconnect:
+            IconKey(
+                systemImage: "xmark",
+                label: String(localized: .extraKeyActionDisconnect),
+                fontSize: bar.fontScale.pointSize,
+                fit: fit,
+                isActive: highlighted,
+                action: select ?? state.onDisconnect
+            )
+
         case .switchBar:
             IconKey(
                 systemImage: "arrow.left.arrow.right",
@@ -267,13 +310,14 @@ struct ExtraKeyBar: View {
     /// which is where the keys the user chose live.
     private static let keyboardKeyWidth: CGFloat = 36
 
-    /// The iPhone-only dismiss key. Always the "down" glyph: it is only ever
-    /// shown to close a keyboard that is up, unlike the `keyboard` action key,
-    /// which does both jobs and says which one it is about to do.
+    /// The key beside the rows. Its iPhone job is to close a keyboard that is
+    /// up, so the glyph says "down"; while a tap is a click the bar stays with
+    /// the keyboard down too, and then the key opens it and says so.
     private func keyboardKey() -> some View {
-        IconKey(
-            systemImage: "keyboard.chevron.compact.down",
-            label: String(localized: .iosHideKeyboard),
+        let opens = state.divertsTap && !state.keyboardVisible
+        return IconKey(
+            systemImage: opens ? "keyboard" : "keyboard.chevron.compact.down",
+            label: String(localized: opens ? .terminalKeyboardCd : .iosHideKeyboard),
             fontSize: bar.fontScale.pointSize,
             fit: true,
             isActive: false,

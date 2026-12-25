@@ -184,12 +184,21 @@ enum ModKey: String, CaseIterable {
 }
 
 /// Bar and app actions, drawn as icon keys.
+///
+/// `TAP_CLICK` and `DISCONNECT` arrived with Android's 1.24.0. The first hands
+/// a tap to the application as a click, for as long as the application asks
+/// for the mouse; the second is the title bar's own close, offered for a bar
+/// somebody builds and placed on no preset, because it ends the session
+/// without asking. Before they existed here, a bar built on Android with
+/// either key lost it on the way in.
 enum BarAction: String, CaseIterable {
     case paste = "PASTE"
     case pin = "PIN"
     case wordMode = "WORD_MODE"
     case switchBar = "SWITCH_BAR"
     case keyboard = "KEYBOARD"
+    case tapClick = "TAP_CLICK"
+    case disconnect = "DISCONNECT"
 
     var localizedName: String {
         switch self {
@@ -198,6 +207,8 @@ enum BarAction: String, CaseIterable {
         case .wordMode: String(localized: .extraKeyActionWordMode)
         case .switchBar: String(localized: .extraKeyActionSwitch)
         case .keyboard: String(localized: .extraKeyActionKeyboard)
+        case .tapClick: String(localized: .extraKeyActionTapClick)
+        case .disconnect: String(localized: .extraKeyActionDisconnect)
         }
     }
 }
@@ -304,6 +315,10 @@ enum ExtraBarPresets {
             sp(.up), sp(.down), sp(.left), sp(.right),
             sp(.home), sp(.end), sp(.pgup), sp(.pgdn),
             sp(.del), act(.paste), act(.pin),
+            // Before the function keys, as on Android: where the row's own
+            // controls end and the keys somebody reaches for in a hurry begin.
+            // Only on this bar — the others are what somebody chose instead.
+            act(.tapClick),
         ] + fKeys + [act(.switchBar)])],
         fontScale: .small
     )

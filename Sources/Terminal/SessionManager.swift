@@ -17,15 +17,21 @@ final class SessionManager {
     /// Where each tab asks how long a mosh session may outlive its network.
     @PerceptionIgnored private let moshSessionMinutes: () -> Int
 
+    /// What a new tab's tap-as-click switch starts from. See
+    /// ``TerminalSession/tapAsClick``.
+    @PerceptionIgnored private let tapIsClick: () -> Bool
+
     /// Whether the app lock is covering the screen, so a tab on screen is
     /// nonetheless not being looked at.
     @PerceptionIgnored private let isCovered: @MainActor () -> Bool
 
     init(
         moshSessionMinutes: @escaping () -> Int = { MoshPatience.defaultMinutes },
+        tapIsClick: @escaping () -> Bool = { false },
         isCovered: @escaping @MainActor () -> Bool = { false }
     ) {
         self.moshSessionMinutes = moshSessionMinutes
+        self.tapIsClick = tapIsClick
         self.isCovered = isCovered
     }
 
@@ -65,6 +71,8 @@ final class SessionManager {
     func open(host: Host, hosts: HostRepository, keys: SSHKeyRepository) -> TerminalSession {
         let session = TerminalSession(host: host, hosts: hosts, keys: keys)
         session.moshSessionMinutes = moshSessionMinutes
+        // The global default, applied once: from here the key bar owns it.
+        session.tapAsClick = tapIsClick()
         session.isInFrontOfSomebody = { [weak self, weak session] in
             guard let self, let session else { return false }
             return self.isInFrontOfSomebody(session)

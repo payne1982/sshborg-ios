@@ -163,6 +163,8 @@ struct BackupArchive: Equatable {
         var terminalBarAutoHide: Bool? = nil
         var terminalHideStatusBar: Bool? = nil
         var sftpSortDirsFirst: Bool? = nil
+        /// Android's 1.24.0: whether a session starts with a tap as a click.
+        var tapIsClick: Bool? = nil
     }
 
     enum DecodingFailure: LocalizedError, Equatable {
@@ -278,6 +280,7 @@ extension BackupArchive {
         if let value = settings.terminalBarAutoHide { object["terminal_bar_auto_hide"] = value }
         if let value = settings.terminalHideStatusBar { object["terminal_hide_status_bar"] = value }
         if let value = settings.sftpSortDirsFirst { object["sftp_sort_dirs_first"] = value }
+        if let value = settings.tapIsClick { object["tap_is_click"] = value }
 
         return object
     }
@@ -378,7 +381,8 @@ extension BackupArchive {
                 moshSessionMinutes: rawSettings["mosh_session_minutes"] as? Int,
                 terminalBarAutoHide: rawSettings["terminal_bar_auto_hide"] as? Bool,
                 terminalHideStatusBar: rawSettings["terminal_hide_status_bar"] as? Bool,
-                sftpSortDirsFirst: rawSettings["sftp_sort_dirs_first"] as? Bool
+                sftpSortDirsFirst: rawSettings["sftp_sort_dirs_first"] as? Bool,
+                tapIsClick: rawSettings["tap_is_click"] as? Bool
             )
         }
 

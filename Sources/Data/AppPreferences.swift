@@ -46,6 +46,7 @@ final class AppPreferences {
         case doubleTapAction = "double_tap_action"
         case hostSortMode = "host_sort_mode"
         case historySuggestions = "history_suggestions"
+        case tapIsClick = "tap_is_click"
         case suggestionsBarSticky = "suggestions_bar_sticky"
         case sftpSortDirsFirst = "sftp_sort_dirs_first"
         case securityReminderDismissed = "security_reminder_dismissed"
@@ -274,6 +275,16 @@ final class AppPreferences {
         set { write(newValue, Key.historySuggestions, keyPath: \.historySuggestions) }
     }
 
+    /// Whether a session starts with a tap handed to the application as a
+    /// click, while one asks for the mouse. Off by default, as on Android
+    /// (`8efbaa3`): it changes what the commonest gesture on the screen does,
+    /// so the people who want it should find it before anybody else meets it
+    /// by surprise. The key bar switches it per session from there.
+    var tapIsClick: Bool {
+        get { read(Key.tapIsClick, keyPath: \.tapIsClick) }
+        set { write(newValue, Key.tapIsClick, keyPath: \.tapIsClick) }
+    }
+
     var suggestionsBarSticky: Bool {
         get { read(Key.suggestionsBarSticky, keyPath: \.suggestionsBarSticky) }
         set { write(newValue, Key.suggestionsBarSticky, keyPath: \.suggestionsBarSticky) }
@@ -409,6 +420,7 @@ extension AppPreferences {
             "keep_screen_on": keepScreenOn,
             "terminal_color_scheme": terminalColorScheme.rawValue,
             "history_suggestions": historySuggestions,
+            "tap_is_click": tapIsClick,
             "suggestions_bar_sticky": suggestionsBarSticky,
             "double_tap_action": doubleTapAction.rawValue,
             "host_sort_mode": hostSortMode.rawValue,
@@ -438,6 +450,7 @@ extension AppPreferences {
             terminalColorScheme = TerminalColorScheme(rawValue: value) ?? .dark
         }
         if let value = object["history_suggestions"] as? Bool { historySuggestions = value }
+        if let value = object["tap_is_click"] as? Bool { tapIsClick = value }
         if let value = object["suggestions_bar_sticky"] as? Bool { suggestionsBarSticky = value }
         if let value = object["double_tap_action"] as? Int {
             doubleTapAction = DoubleTapAction(rawValue: value) ?? .none

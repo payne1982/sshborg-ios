@@ -41,6 +41,7 @@ final class AppEnvironment {
         self.lock = lock
         self.sessions = SessionManager(
             moshSessionMinutes: { preferences.moshSessionMinutes },
+            tapIsClick: { preferences.tapIsClick },
             isCovered: { lock.isLocked }
         )
         self.browsers = SFTPBrowsers()

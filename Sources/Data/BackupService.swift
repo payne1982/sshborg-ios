@@ -119,7 +119,8 @@ struct BackupService {
             moshSessionMinutes: preferences.moshSessionMinutes,
             terminalBarAutoHide: preferences.terminalBarAutoHide,
             terminalHideStatusBar: preferences.terminalHideStatusBar,
-            sftpSortDirsFirst: preferences.sftpSortDirsFirst
+            sftpSortDirsFirst: preferences.sftpSortDirsFirst,
+            tapIsClick: preferences.tapIsClick
         )
     }
 
@@ -333,5 +334,6 @@ struct BackupService {
         if let value = settings.terminalBarAutoHide { preferences.terminalBarAutoHide = value }
         if let value = settings.terminalHideStatusBar { preferences.terminalHideStatusBar = value }
         if let value = settings.sftpSortDirsFirst { preferences.sftpSortDirsFirst = value }
+        if let value = settings.tapIsClick { preferences.tapIsClick = value }
     }
 }

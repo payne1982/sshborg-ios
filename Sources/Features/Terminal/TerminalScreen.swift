@@ -506,7 +506,11 @@ struct TerminalScreen: View {
                     // nobody was watching. Reported from the device on
                     // 03/09/2026 as "it is as if the button were not a button".
                     let isPinned = environment.preferences.extraKeysBarPinned
-                    if keyboard.isVisible || isPinned {
+                    // And while a tap is a click, keyboard or not: the way
+                    // back lives on this bar, and a bar that went away with
+                    // the keyboard would take it along. Android's `8efbaa3`.
+                    let divertsTap = session.divertsTap
+                    if keyboard.isVisible || isPinned || divertsTap {
                         // Both read here, inside the tracking scope, so
                         // choosing another bar — from Settings or from the
                         // switch key on the bar itself — redraws this.
@@ -520,17 +524,29 @@ struct TerminalScreen: View {
                                 wordMode: session.wordMode,
                                 pinned: isPinned,
                                 keyboardVisible: keyboard.isVisible,
+                                tapAsClick: session.tapAsClick,
+                                mouseWanted: session.mouseWanted,
                                 onCtrlToggle: { session.ctrlActive.toggle() },
                                 onAltToggle: { session.altActive.toggle() },
                                 onWordModeToggle: { session.wordMode.toggle() },
                                 onPinToggle: { preferences.extraKeysBarPinned.toggle() },
                                 onKeyboardToggle: {
+                                    // The title bar comes back with it, as on
+                                    // Android. While a tap is a click it has no
+                                    // other way back, and the two are the same
+                                    // wish: the furniture again, for a moment.
+                                    if autoHidesBar { showBar() }
                                     if keyboard.isVisible {
                                         _ = session.terminalView.resignFirstResponder()
                                     } else {
                                         _ = session.terminalView.becomeFirstResponder()
                                     }
                                 },
+                                onTapClickToggle: { session.tapAsClick.toggle() },
+                                // Ends the session without asking, like the
+                                // title bar's own close, which is why no preset
+                                // carries it.
+                                onDisconnect: { manager.close(session) },
                                 onKey: { session.sendExtraKey($0) },
                                 cursorKeys: { session.cursorKey($0) }
                             ),

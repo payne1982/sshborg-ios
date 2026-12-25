@@ -192,6 +192,15 @@ struct SettingsScreen: View {
                 Text(.settingsTerminalBarAutohideSubtitle)
             }
 
+            // Where Android has it, just before the suggestions. Only where a
+            // session starts: the key bar switches it for the session in hand,
+            // which the description says, so that turning this off while a
+            // session carries on clicking does not look like a fault.
+            Toggle(isOn: binding(\.tapIsClick)) {
+                Text(.settingsTapClickTitle)
+                Text(.settingsTapClickSubtitle)
+            }
+
             Toggle(isOn: binding(\.historySuggestions)) {
                 Text(.settingsHistorySuggestionsTitle)
                 Text(.settingsHistorySuggestionsSubtitle)

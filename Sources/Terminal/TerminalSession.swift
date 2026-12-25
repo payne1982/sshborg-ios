@@ -98,6 +98,28 @@ final class TerminalSession: Identifiable {
         }
     }
 
+    /// Whether a tap is handed to the application as a click, for this tab.
+    ///
+    /// Android's `tapAsClick` (`8efbaa3`): starts from the global preference
+    /// when the tab opens and is switched from the key bar after that, the way
+    /// word mode is. It only does anything while ``mouseWanted``.
+    var tapAsClick = false
+
+    /// Whether the far end is asking for the mouse at all. Kept as state, set
+    /// where SwiftTerm says the mode changed, so the key bar can dim its switch
+    /// and the screen can keep the bar up while a tap is a click.
+    private(set) var mouseWanted = false
+
+    /// A tap is a click right now: the switch on, and an application asking.
+    /// The bar stays on screen while this is true, keyboard or not, because
+    /// the way back — the keyboard key beside it — lives there.
+    var divertsTap: Bool { tapAsClick && mouseWanted }
+
+    /// Whether a tap landing now would be a click: ``divertsTap``, and no
+    /// selection up, and the view not scrolled back. See
+    /// ``TerminalTouchHandling/tapIsAClick()``.
+    var tapWouldClick: Bool { touch?.tapIsAClick() ?? false }
+
     /// Suggestions for what is being typed, or empty when there is nothing to
     /// offer. Driven by the terminal's own contents, so completion and history
     /// recall move it too, not only keystrokes.
@@ -290,6 +312,12 @@ final class TerminalSession: Identifiable {
         )
 
         colours.onScreenBackgroundChange = { [weak self] colour in self?.hostBackground = colour }
+
+        (terminalView as? SessionTerminalView)?.onMouseModeChanged = { [weak self] wanted in
+            guard let self, self.mouseWanted != wanted else { return }
+            self.mouseWanted = wanted
+        }
+        touch?.divertsTap = { [weak self] in self?.divertsTap ?? false }
     }
 
     // MARK: - View settings

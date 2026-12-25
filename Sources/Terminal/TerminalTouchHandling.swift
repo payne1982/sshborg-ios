@@ -58,6 +58,15 @@ final class TerminalTouchHandling: NSObject {
     /// in this file.
     var onTap: (() -> Void)?
 
+    /// Whether the session's tap-as-click switch is on and an application is
+    /// asking for the mouse: both halves of Android's condition (`8efbaa3`).
+    /// Asked at the moment of the tap.
+    var divertsTap: () -> Bool = { false }
+
+    /// SwiftTerm's own single tap, which raises the keyboard. Kept from
+    /// beginning while a tap is a click, so the click is all that tap does.
+    private weak var swiftTermTap: UITapGestureRecognizer?
+
     init(terminal: TerminalView, send: @escaping (Data) -> Void, zoom: @escaping (CGFloat) -> Void) {
         self.terminal = terminal
         self.send = send
@@ -103,6 +112,11 @@ final class TerminalTouchHandling: NSObject {
         // the keyboard. During a selection it does not begin at all — see
         // `gestureRecognizerShouldBegin` — which is Android's rule too, where a
         // tap in selection mode means "dismiss the selection".
+        if let tap = Self.swiftTermSingleTap(on: terminal) {
+            tap.delegate = self
+            swiftTermTap = tap
+        }
+
         singleTap.addTarget(self, action: #selector(handleSingleTap(_:)))
         singleTap.cancelsTouchesInView = false
         singleTap.delaysTouchesEnded = false
@@ -128,7 +142,63 @@ final class TerminalTouchHandling: NSObject {
 
     @objc private func handleSingleTap(_ tap: UITapGestureRecognizer) {
         guard tap.state == .ended else { return }
+        // A tap that went to the application is not also a request for the
+        // title bar; the keyboard key beside the extra bar is what brings that
+        // back while this is on. Android does the same in `onSingleTapConfirmed`.
+        if let terminal, tapIsAClick() {
+            Self.click(at: tap.location(in: terminal), in: terminal)
+            return
+        }
         onTap?()
+    }
+
+    // MARK: - A tap as a click
+
+    /// Whether the tap happening now goes to the application.
+    ///
+    /// Android's `tapAsClick && reportsMouse`: the switch and an application
+    /// asking, and not while a selection is up — there a tap dismisses it — nor
+    /// while the view is scrolled back into the history, where the cell under
+    /// the finger is not the cell the far end believes is there.
+    func tapIsAClick() -> Bool {
+        guard let terminal, divertsTap() else { return false }
+        if terminal.selectionActive { return false }
+        if terminal.canScroll && terminal.scrollPosition < 1 { return false }
+        return terminal.getTerminal().mouseMode != .off
+    }
+
+    /// The left button pressed and let go at the cell under `point`.
+    ///
+    /// Only a press in X10 mode, which has no releases. SwiftTerm's own tap
+    /// sent only the release there, which an X10 application cannot read.
+    static func click(at point: CGPoint, in terminal: TerminalView) {
+        let emulator = terminal.getTerminal()
+        let cell = Self.cell(at: point, in: terminal)
+        for release in emulator.mouseMode == .x10 ? [false] : [false, true] {
+            let flags = emulator.encodeButton(button: 0, release: release, shift: false, meta: false, control: false)
+            emulator.sendEvent(buttonFlags: flags, x: cell.col, y: cell.row, pixelX: cell.x, pixelY: cell.y)
+        }
+    }
+
+    /// The cell under a point in the view, clamped to the screen, and the point
+    /// itself in pixels from the top left — the view is a scroll view, so its
+    /// bounds carry the offset.
+    static func cell(at point: CGPoint, in terminal: TerminalView) -> (col: Int, row: Int, x: Int, y: Int) {
+        let emulator = terminal.getTerminal()
+        let rows = max(1, emulator.rows)
+        let cols = max(1, emulator.cols)
+        let x = point.x - terminal.bounds.minX
+        let y = point.y - terminal.bounds.minY
+        let col = min(max(0, Int(x / (terminal.bounds.width / CGFloat(cols)))), cols - 1)
+        let row = min(max(0, Int(y / (terminal.bounds.height / CGFloat(rows)))), rows - 1)
+        return (col, row, Int(x), Int(y))
+    }
+
+    /// SwiftTerm's one-tap recogniser: the tap that raises the keyboard.
+    static func swiftTermSingleTap(on terminal: TerminalView) -> UITapGestureRecognizer? {
+        terminal.gestureRecognizers?
+            .compactMap { $0 as? UITapGestureRecognizer }
+            .first { $0.numberOfTapsRequired == 1 && $0.numberOfTouchesRequired == 1 }
     }
 
     // MARK: - Double tap
@@ -508,6 +578,9 @@ extension TerminalTouchHandling: UIGestureRecognizerDelegate {
     /// same rule `SessionTerminalView` applies to the scroll view's own pan.
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard let terminal else { return false }
+        // SwiftTerm's own tap keeps its job — the keyboard, dismissing a
+        // selection — unless this tap is a click, which ours sends.
+        if recognizer === swiftTermTap { return !tapIsAClick() }
         if terminal.selectionActive { return false }
         if recognizer === wheelPan {
             return Self.reportsWheel(terminal.getTerminal(), screenIsSynchronised: screenIsSynchronised)

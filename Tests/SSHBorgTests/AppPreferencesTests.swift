@@ -173,6 +173,7 @@ final class AppPreferencesTests: XCTestCase {
                 "terminal_bar_auto_hide",
                 "terminal_hide_status_bar",
                 "sftp_sort_dirs_first",
+                "tap_is_click",
             ]
         )
     }

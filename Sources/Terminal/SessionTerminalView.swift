@@ -18,29 +18,29 @@ import UIKit
 /// screen and local scrolling everywhere else. `TerminalTouchHandling` does the
 /// same here, and this is what keeps SwiftTerm's drag out of its way.
 ///
-/// Taps are left alone: a tap still arrives as a click, which is how a tmux pane
-/// or a vim split is picked.
+/// ## The tap
+///
+/// SwiftTerm's own taps never click: ``make(frame:)`` turns
+/// `allowMouseReporting` off for good. Android's rule since 1.24.0 (`8efbaa3`)
+/// is that a tap is a click only when the session's tap-as-click switch is on
+/// *and* an application is asking for the mouse, and then it is nothing else —
+/// no keyboard, no title bar. That decision lives in `TerminalTouchHandling`,
+/// which sends the click itself. Until then SwiftTerm clicked on every tap
+/// while the keyboard was up, and raised the keyboard as well.
 final class SessionTerminalView: TerminalView {
+
+    /// Told whether the far end is asking for the mouse, each time that
+    /// changes. The key bar dims its tap-as-click key on it, and a tap is only
+    /// ever a click while it is true.
+    var onMouseModeChanged: ((Bool) -> Void)?
 
     override func mouseModeChanged(source: Terminal) {
         // Deliberately not calling super, which is what installs the drag.
+        onMouseModeChanged?(source.mouseMode != .off)
     }
 
     // MARK: - The selection
 
-    /// Keeps a selection alive while output arrives.
-    ///
-    /// SwiftTerm drops the selection on every chunk it is fed while
-    /// `allowMouseReporting` is on, which is its default. So a shell repainting
-    /// its prompt when the keyboard resizes the window, or tmux redrawing its
-    /// status line, took the selection away before it could be copied —
-    /// "nothing can be selected, outside tmux too", reported on 14/09/2026. On
-    /// the simulator, with no server and so no output, the same selection stayed
-    /// on screen with both handles.
-    ///
-    /// The flag is off only while something is selected: the touches belong to
-    /// the selection then, as on Android, and the moment it goes a tap is a
-    /// click for tmux again.
     /// While something is selected, a drag belongs to the selection.
     ///
     /// SwiftTerm extends a selection with a pan recogniser of its own, and
@@ -56,10 +56,6 @@ final class SessionTerminalView: TerminalView {
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
     }
 
-    override func selectionChanged(source: Terminal) {
-        super.selectionChanged(source: source)
-        allowMouseReporting = !selectionActive
-    }
 
     // MARK: - The keyboard's idea of where the text is
 
@@ -121,7 +117,23 @@ final class SessionTerminalView: TerminalView {
     /// overridden either.
     static func make(frame: CGRect) -> SessionTerminalView {
         _ = installedGeometry
-        return SessionTerminalView(frame: frame)
+        let view = SessionTerminalView(frame: frame)
+        // Off for good, and two things hang on it.
+        //
+        // SwiftTerm's single, double and triple taps send a click instead of
+        // doing their own job whenever this is on and an application asks for
+        // the mouse. Android never did that by default, and since 1.24.0 a tap
+        // is a click only when the person asks for it — which is sent by
+        // `TerminalTouchHandling`, not by SwiftTerm.
+        //
+        // And SwiftTerm drops the selection on every chunk it is fed while this
+        // is on, so a shell repainting its prompt when the keyboard resizes the
+        // window, or tmux redrawing its status line, took the selection away
+        // before it could be copied — "nothing can be selected, outside tmux
+        // too", reported on 14/09/2026. It used to be turned off only while
+        // something was selected, for that reason.
+        view.allowMouseReporting = false
+        return view
     }
 
     /// Adds `imp` to this class under `name`, borrowing the inherited method's
