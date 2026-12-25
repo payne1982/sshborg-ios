@@ -271,12 +271,14 @@ struct TerminalScreen: View {
         // itself and the margin under it — is the same palette and the
         // preference is read here, inside the tracking scope.
         let palette = self.palette
+        let background = session.hostBackground ?? palette.background
 
         ZStack {
             TerminalHostView(
                 session: session,
                 fontSize: environment.preferences.terminalFontSize,
                 palette: palette,
+                hostBackground: session.hostBackground,
                 doubleTapAction: environment.preferences.doubleTapAction,
                 invertsScroll: environment.preferences.invertTerminalScroll,
                 scrollbackLines: environment.preferences.scrollbackLines,
@@ -457,7 +459,9 @@ struct TerminalScreen: View {
                 //
                 // `allowsHitTesting(false)`: nothing here is meant to be
                 // pressable. It is a sacrificial margin, and it costs a row.
-                Color(uiColor: palette.background)
+                // The host's background when it chose one (OSC 11), so the
+                // margin does not draw a band of the theme's under it.
+                Color(uiColor: background)
                     .frame(height: Self.terminalTouchMargin)
                     .allowsHitTesting(false)
 

@@ -13,11 +13,12 @@ import UIKit
 ///
 /// It is a value type with no view in it so the choice can be tested. What it
 /// gets applied to is `TerminalHostView`.
-struct TerminalPalette {
+struct TerminalPalette: Equatable {
 
-    /// The 16 ANSI colours. SwiftTerm derives 16-255 — the 6×6×6 cube and the
-    /// greyscale ramp — from these, which is what Android does too by sharing
-    /// that whole range between its two palettes.
+    /// The 16 ANSI colours. 16-255 are xterm's 6×6×6 cube and greyscale ramp,
+    /// the same for both palettes as on Android — provided SwiftTerm is told
+    /// `.xterm`, which `TerminalColours` does: its own default since 1.20
+    /// derives them from the theme instead.
     let ansi: [SwiftTerm.Color]
 
     /// What text with no colour of its own is drawn in.

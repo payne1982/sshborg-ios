@@ -33,6 +33,10 @@ struct TerminalHostView: UIViewRepresentable {
     /// SwiftUI, where both of those are observable.
     var palette: TerminalPalette
 
+    /// The background the host chose with OSC 11, or nil for the palette's.
+    /// Read by the screen, where observation can see it, like the palette.
+    var hostBackground: UIColor?
+
     /// The Settings values that act on the view itself. Passed in for the same
     /// reason as the palette: read where observation can see them.
     var doubleTapAction: AppPreferences.DoubleTapAction
@@ -87,22 +91,12 @@ struct TerminalHostView: UIViewRepresentable {
         }
 
 
-        container.backgroundColor = palette.background
+        container.backgroundColor = hostBackground ?? palette.background
 
-        // Guarded, because `installColors` rebuilds all 256 entries and forces a
-        // full redraw, and this runs on every pass of the enclosing body — which
-        // includes every `cd`, since that changes the tab title.
-        //
-        // The two native colours are the check: SwiftTerm hands back exactly
-        // what was last assigned to it, so if both already match, the palette
-        // that came with them does too.
-        if terminal.nativeForegroundColor != palette.foreground
-            || terminal.nativeBackgroundColor != palette.background {
-            terminal.installColors(palette.ansi)
-            terminal.nativeForegroundColor = palette.foreground
-            terminal.nativeBackgroundColor = palette.background
-            terminal.caretColor = palette.caret
-        }
+        // Does nothing unless the theme itself changed: this runs on every pass
+        // of the enclosing body, which includes every `cd`, and the colours a
+        // host chose must survive that — see `TerminalColours`.
+        session.colours.use(palette)
 
         session.applyViewSettings(
             doubleTap: doubleTapAction,

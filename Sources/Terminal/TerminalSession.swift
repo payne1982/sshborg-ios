@@ -49,6 +49,14 @@ final class TerminalSession: Identifiable {
 
     let terminalView: TerminalView
 
+    /// The theme, and the colours the host chose on top of it. See
+    /// ``TerminalColours``.
+    let colours: TerminalColours
+
+    /// The background a host chose with OSC 11, while it stands, for what the
+    /// screen draws around the terminal. Nil means the theme's.
+    private(set) var hostBackground: UIColor?
+
     /// Double tap, inverted scrolling, scrollback and pinch, which all act on
     /// the view. Optional only because it needs `self` to exist first.
     @PerceptionIgnored private var touch: TerminalTouchHandling?
@@ -256,6 +264,7 @@ final class TerminalSession: Identifiable {
         // already there; only the refinement is out of reach without a one-line
         // change upstream.
         self.terminalView = SessionTerminalView.make(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        self.colours = TerminalColours(terminal: terminalView)
 
         let bridge = TerminalDelegateBridge()
         bridge.session = self
@@ -279,6 +288,8 @@ final class TerminalSession: Identifiable {
             send: { [weak self] bytes in self?.send(bytes) },
             zoom: { [weak self] size in self?.zoom(to: size) }
         )
+
+        colours.onScreenBackgroundChange = { [weak self] colour in self?.hostBackground = colour }
     }
 
     // MARK: - View settings
@@ -964,7 +975,9 @@ final class TerminalSession: Identifiable {
     /// because it is the only path that can tell when a login has gone quiet.
     private func sink() -> TerminalSink {
         { [weak self] bytes in
+            self?.colours.hostSent(bytes)
             self?.terminalView.feed(byteArray: ArraySlice(bytes))
+            self?.colours.hostBytesApplied()
             self?.noteHopOutput()
             self?.noteEcho()
         }
