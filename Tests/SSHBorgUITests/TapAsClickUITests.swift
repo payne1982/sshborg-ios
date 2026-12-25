@@ -44,10 +44,13 @@ final class TapAsClickUITests: XCTestCase {
         terminal.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "a plain tap did not raise the keyboard")
 
-        // `read -N` and not `sleep`: it takes the clicks off the line as they
-        // come, echoed, so they do not wait in the tty for the shell to read
-        // as a command once the mouse is let go.
-        app.typeText("clear; printf '\\033[?1000h\\033[?1006h'; read -t 25 -rN 100000 _; printf '\\033[?1006;1000l'; echo; echo MOUSE-OFF\n")
+        // `read -d q` and not `sleep`: the clicks are echoed as they come and
+        // are taken off the line with the q that ends it, so none of them is
+        // left for the shell to run as a command. And it ends when the test
+        // says so, not on a clock: a slow run of XCUITest, whose queries on a
+        // terminal can wait minutes, once outlived a 25-second timeout before
+        // the first assertion. Five minutes is only the safety net.
+        app.typeText("clear; printf '\\033[?1000h\\033[?1006h'; read -t 300 -rd q _; printf '\\033[?1006;1000l'; echo; echo MOUSE-OFF\n")
         Thread.sleep(forTimeInterval: 2)
 
         // Asking now: the switch on the bar is lit, and the keyboard key
@@ -78,10 +81,9 @@ final class TapAsClickUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard key did not open the keyboard")
         shot("63-keyboard-back")
 
-        // Once the application lets go — the read times out and MOUSE-OFF is
-        // printed — the switch is dimmed again; the shot is for looking at.
-        let lettingGo = Date().addingTimeInterval(30)
-        while Date() < lettingGo { Thread.sleep(forTimeInterval: 1) }
+        // Let the application go: the q ends the read, and MOUSE-OFF is printed.
+        app.typeText("q\n")
+        Thread.sleep(forTimeInterval: 2)
         shot("64-mouse-off")
         app.typeText("exit\n")
         XCTAssertTrue(row.waitForExistence(timeout: 20), "the host list did not come back after exit")

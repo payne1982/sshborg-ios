@@ -32,6 +32,10 @@ final class TerminalTouchHandling: NSObject {
     private let wheelPan = UIPanGestureRecognizer()
     private let pinch = UIPinchGestureRecognizer()
     private let mouse = MousePointerRecognizer()
+
+    /// A mouse wheel or a trackpad's two-finger scroll: scroll events, no
+    /// touches. See ``handleScrollWheel(_:)``.
+    private let scrollWheel = UIPanGestureRecognizer()
     private let hover = UIHoverGestureRecognizer()
 
     /// The cell the last movement report named, so that moving inside one
@@ -134,6 +138,17 @@ final class TerminalTouchHandling: NSObject {
         mouse.cancelsTouchesInView = true
         mouse.delegate = self
         terminal.addGestureRecognizer(mouse)
+
+        // The wheel of a real mouse, and a trackpad's two-finger scroll, to an
+        // application that scrolls itself — by the same rule as a finger's
+        // swipe. Otherwise it fails at once and the scroll view scrolls our
+        // own history, as it always did. Android's `onGenericMotionEvent`.
+        scrollWheel.addTarget(self, action: #selector(handleScrollWheel(_:)))
+        scrollWheel.allowedScrollTypesMask = .all
+        scrollWheel.allowedTouchTypes = []
+        scrollWheel.delegate = self
+        terminal.addGestureRecognizer(scrollWheel)
+        terminal.panGestureRecognizer.require(toFail: scrollWheel)
 
         hover.addTarget(self, action: #selector(handleHover(_:)))
         hover.delegate = self
@@ -479,6 +494,26 @@ final class TerminalTouchHandling: NSObject {
     /// no moving content to judge the speed by, and even a gentle one ran away.
     static let wheelCoastDamping: CGFloat = 0.7
 
+    /// Scroll events from a mouse wheel or a trackpad, for an application.
+    ///
+    /// No momentum of our own: a trackpad's scroll already carries the
+    /// system's, and a wheel has none. Notches are lines of travel, as for a
+    /// finger, at the cell under the pointer.
+    @objc private func handleScrollWheel(_ pan: UIPanGestureRecognizer) {
+        guard let terminal else { return }
+        switch pan.state {
+        case .began:
+            stopCoasting()
+            remainder = 0
+        case .changed:
+            let dy = pan.translation(in: terminal).y
+            pan.setTranslation(.zero, in: terminal)
+            wheel(byPoints: dy, at: pan.location(in: terminal), in: terminal, followsInversion: false)
+        default:
+            remainder = 0
+        }
+    }
+
     @objc private func handleWheelPan(_ pan: UIPanGestureRecognizer) {
         guard let terminal else { return }
         switch pan.state {
@@ -488,7 +523,7 @@ final class TerminalTouchHandling: NSObject {
         case .changed:
             let dy = pan.translation(in: terminal).y
             pan.setTranslation(.zero, in: terminal)
-            wheel(byPoints: dy, at: pan.location(in: terminal), in: terminal)
+            wheel(byPoints: dy, at: pan.location(in: terminal), in: terminal, followsInversion: true)
         case .ended:
             startCoasting(
                 velocity: pan.velocity(in: terminal).y * Self.wheelCoastDamping,
@@ -503,7 +538,13 @@ final class TerminalTouchHandling: NSObject {
     /// what tells tmux which pane to scroll. One per line because tmux moves
     /// about a line per notch, and Android's coarser first ratio made a long
     /// swipe crawl.
-    private func wheel(byPoints dy: CGFloat, at point: CGPoint, in terminal: TerminalView) {
+    ///
+    /// `followsInversion` is for a finger. The inverted-scroll setting is
+    /// about which way a finger drags; a wheel has its own convention, set by
+    /// the system, and Android leaves it alone too.
+    private func wheel(
+        byPoints dy: CGFloat, at point: CGPoint, in terminal: TerminalView, followsInversion: Bool
+    ) {
         let emulator = terminal.getTerminal()
         // The app may have left the alternate screen, or dropped the mouse,
         // while a flick was still coasting.
@@ -525,7 +566,7 @@ final class TerminalTouchHandling: NSObject {
         let col = min(max(0, Int(x / (terminal.bounds.width / CGFloat(cols)))), cols - 1)
         let row = min(max(0, Int(y / cellHeight)), rows - 1)
         let flags = emulator.encodeButton(
-            button: Self.wheelButton(lines: step.lines, inverted: appliedInvertedScroll ?? false),
+            button: Self.wheelButton(lines: step.lines, inverted: followsInversion && (appliedInvertedScroll ?? false)),
             release: false, shift: false, meta: false, control: false
         )
         for _ in 0..<abs(step.lines) {
@@ -572,7 +613,7 @@ final class TerminalTouchHandling: NSObject {
 
         let travel = coastVelocity * CGFloat(interval)
         if let point = coastWheelPoint {
-            wheel(byPoints: travel, at: point, in: terminal)
+            wheel(byPoints: travel, at: point, in: terminal, followsInversion: true)
         } else {
             scroll(byPoints: travel, in: terminal)
         }
@@ -636,7 +677,7 @@ extension TerminalTouchHandling: UIGestureRecognizerDelegate {
         // selection — unless this tap is a click, which ours sends.
         if recognizer === swiftTermTap { return !tapIsAClick() }
         if terminal.selectionActive { return false }
-        if recognizer === wheelPan {
+        if recognizer === wheelPan || recognizer === scrollWheel {
             return Self.reportsWheel(terminal.getTerminal(), screenIsSynchronised: screenIsSynchronised)
         }
         return true
