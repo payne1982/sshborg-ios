@@ -21,19 +21,69 @@ final class SSHAlgorithmsTests: XCTestCase {
         "blowfish-cbc", "arcfour128", "arcfour", "cast128-cbc", "3des-cbc",
     ]
 
-    /// And its host key list. There is no `ssh-dss`: this build of OpenSSL
-    /// leaves DSA out, so libssh2 compiles its DSA support away — found by this
-    /// very test, which first assumed otherwise. A DSA-only server is therefore
-    /// out of reach from iOS even with the legacy option, where Android reaches
-    /// it; the website's guide says so.
+    /// And its host key list, as the development branch built here reports
+    /// it: certificates first, then ed25519, then ECDSA — OpenSSH's order — and
+    /// `ssh-dss` at the end, which 1.11.1 did not report with this OpenSSL.
     private let libssh2HostKeys = [
-        "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521",
-        "ecdsa-sha2-nistp256-cert-v01@openssh.com", "ecdsa-sha2-nistp384-cert-v01@openssh.com",
-        "ecdsa-sha2-nistp521-cert-v01@openssh.com",
-        "ssh-ed25519", "ssh-ed25519-cert-v01@openssh.com",
-        "rsa-sha2-512", "rsa-sha2-256", "rsa-sha2-512-cert-v01@openssh.com", "rsa-sha2-256-cert-v01@openssh.com",
-        "ssh-rsa", "ssh-rsa-cert-v01@openssh.com",
+        "ssh-ed25519-cert-v01@openssh.com", "ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "ecdsa-sha2-nistp384-cert-v01@openssh.com", "ecdsa-sha2-nistp521-cert-v01@openssh.com",
+        "rsa-sha2-512-cert-v01@openssh.com", "rsa-sha2-256-cert-v01@openssh.com",
+        "ssh-ed25519", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521",
+        "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa", "ssh-rsa-cert-v01@openssh.com", "ssh-dss",
     ]
+
+    /// What is offered keeps 1.11.1's order, ECDSA first: every host key
+    /// stored so far was chosen by it, a host's row keeps one key, and the
+    /// other order would raise "host key changed" on servers that have not.
+    func testTheHostKeysAreOfferedInTheOrderTheStoredKeysWereChosenBy() {
+        let offered = SSHAlgorithms.preference(
+            supported: SSHAlgorithms.inHostKeyOrder(libssh2HostKeys),
+            legacy: SSHAlgorithms.legacyHostKeys, allowLegacy: false
+        )
+        XCTAssertEqual(offered, [
+            "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521",
+            "ecdsa-sha2-nistp256-cert-v01@openssh.com", "ecdsa-sha2-nistp384-cert-v01@openssh.com",
+            "ecdsa-sha2-nistp521-cert-v01@openssh.com",
+            "ssh-ed25519", "ssh-ed25519-cert-v01@openssh.com",
+            "rsa-sha2-512", "rsa-sha2-256", "rsa-sha2-512-cert-v01@openssh.com", "rsa-sha2-256-cert-v01@openssh.com",
+        ])
+    }
+
+    /// libssh2's development branch orders its key exchanges "by strength",
+    /// ecdh-nistp521 first; we put them in OpenSSH 10's order, Android's since
+    /// its 1.25.0, with the NIST-curve ML-KEM hybrids never offered.
+    func testTheKeyExchangesGoInOpenSSHsOrder() {
+        let libssh2Master = [
+            "mlkem1024nistp384-sha384", "mlkem768nistp256-sha256", "mlkem768x25519-sha256",
+            "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256",
+            "curve25519-sha256", "curve25519-sha256@libssh.org",
+            "diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512",
+            "diffie-hellman-group14-sha256", "diffie-hellman-group-exchange-sha256",
+            "diffie-hellman-group14-sha1", "diffie-hellman-group1-sha1",
+            "diffie-hellman-group-exchange-sha1",
+            "ext-info-c", "kex-strict-c-v00@openssh.com",
+        ]
+        let offered = SSHAlgorithms.preference(
+            supported: SSHAlgorithms.inKeyExchangeOrder(libssh2Master),
+            legacy: SSHAlgorithms.legacyKeyExchanges, allowLegacy: false
+        )
+        XCTAssertEqual(offered, [
+            "mlkem768x25519-sha256",
+            "curve25519-sha256", "curve25519-sha256@libssh.org",
+            "ecdh-sha2-nistp256", "ecdh-sha2-nistp384", "ecdh-sha2-nistp521",
+            "diffie-hellman-group-exchange-sha256",
+            "diffie-hellman-group16-sha512", "diffie-hellman-group18-sha512",
+            "diffie-hellman-group14-sha256",
+            "ext-info-c", "kex-strict-c-v00@openssh.com",
+        ])
+    }
+
+    /// The reason this libssh2 is here.
+    func testThisBuildHasThePostQuantumExchange() {
+        let supported = SSHAlgorithms.supportedByThisBuild(.keyExchange)
+        print("KEX SUPPORTED: \(supported)")
+        XCTAssertTrue(supported.contains("mlkem768x25519-sha256"), "\(supported)")
+    }
 
     /// The strings in Android's `SshManager.applyLegacyCiphers`, copied as they
     /// are there.
@@ -76,12 +126,11 @@ final class SSHAlgorithmsTests: XCTestCase {
         }
     }
 
-    /// Where a library does have DSA, it is offered only with the option — the
-    /// Android rule, kept so that a future OpenSSL build with DSA behaves right.
-    func testDSAWouldBeLegacyOnly() {
-        let withDSA = libssh2HostKeys + ["ssh-dss"]
+    /// This build has DSA, and it is offered only with the option — the
+    /// Android rule.
+    func testDSAIsLegacyOnly() {
         for allowLegacy in [false, true] {
-            let offered = SSHAlgorithms.preference(supported: withDSA, legacy: SSHAlgorithms.legacyHostKeys, allowLegacy: allowLegacy)
+            let offered = SSHAlgorithms.preference(supported: libssh2HostKeys, legacy: SSHAlgorithms.legacyHostKeys, allowLegacy: allowLegacy)
             XCTAssertEqual(offered.contains("ssh-dss"), allowLegacy)
         }
     }
@@ -96,13 +145,14 @@ final class SSHAlgorithmsTests: XCTestCase {
     }
 
     /// Every name the lists mention exists in this build, so none of them is a
-    /// typo that silently filters nothing. `ssh-dss` is the one known absence.
+    /// typo that silently filters nothing. With 1.11.1 `ssh-dss` was the one
+    /// absence; this build has it.
     func testEveryLegacyNameIsOneLibssh2Knows() {
         let known = Set(SSHAlgorithms.supportedByThisBuild(.cipher))
             .union(SSHAlgorithms.supportedByThisBuild(.hostKey))
             .union(SSHAlgorithms.supportedByThisBuild(.keyExchange))
         let legacy = SSHAlgorithms.legacyCiphers.union(SSHAlgorithms.legacyKeyExchanges).union(SSHAlgorithms.legacyHostKeys)
-        XCTAssertEqual(legacy.subtracting(known), ["ssh-dss"])
+        XCTAssertEqual(legacy.subtracting(known), [])
     }
 
     func testTheNeverOfferedAndLegacySetsDoNotOverlap() {

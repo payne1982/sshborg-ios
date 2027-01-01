@@ -101,7 +101,7 @@ enum OpenSSHKeyDecryptor {
         let result = passphraseBytes.withUnsafeBufferPointer { pass in
             saltBytes.withUnsafeBufferPointer { saltPointer in
                 pass.baseAddress!.withMemoryRebound(to: CChar.self, capacity: pass.count) { passChars in
-                    _libssh2_bcrypt_pbkdf(
+                    ssh2_bcrypt_pbkdf(
                         passChars,
                         pass.count,
                         saltPointer.baseAddress,

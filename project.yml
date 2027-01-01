@@ -100,8 +100,12 @@ packages:
   # deliberately not to 4.0: libssh2 1.11.1 predates OpenSSL 4 and is not known
   # to build against it. SSHBorgTests pins the runtime floor at 1.11.1.
   CSSH2:
-    url: https://github.com/Lakr233/libssh2-spm
-    from: 2.0.3
+    # EXPERIMENT (V1_DEV_LIBSSH2): libssh2 from its development branch, for
+    # mlkem768x25519-sha256. See Vendor/libssh2-spm/README.md. The release
+    # line was:
+    #   url: https://github.com/Lakr233/libssh2-spm
+    #   from: 2.0.3
+    path: Vendor/libssh2-spm
   # Already in the graph as libssh2's crypto backend; declared here so Swift can
   # import it too. Agent forwarding has to sign with an RSA key held as OpenSSH
   # stores it — n, e, d, p, q and no dp/dq — which SecKey cannot load, so

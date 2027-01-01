@@ -37,10 +37,10 @@ enum SSHAlgorithms {
 
     /// DSA host keys, added only with the legacy option on.
     ///
-    /// Kept for parity, but inert in the build this app ships: its OpenSSL
-    /// leaves DSA out, libssh2 then reports no `ssh-dss`, and a DSA-only server
-    /// cannot be reached from iOS at all. `SSHAlgorithmsTests` pins that, and the
-    /// website's guide tells iOS users.
+    /// Inert with libssh2 1.11.1, which reported no `ssh-dss` with this OpenSSL.
+    /// The development branch built here reports it, with `LIBSSH2_DSA_ENABLE`
+    /// on, so a DSA-only server becomes reachable with the option — as it
+    /// always was on Android. Untested against a server: OpenSSH 10 removed DSA.
     static let legacyHostKeys: Set<String> = [
         "ssh-dss",
     ]
@@ -68,7 +68,75 @@ enum SSHAlgorithms {
         "rijndael-cbc@lysator.liu.se",
         "ssh-rsa",
         "ssh-rsa-cert-v01@openssh.com",
+        // The post-quantum hybrids on NIST curves that libssh2 adds beside
+        // mlkem768x25519. Neither OpenSSH nor JSch has them, so no server a
+        // person is likely to meet speaks them, and offering them first — as
+        // libssh2's own order does — buys nothing but a difference from
+        // Android's list.
+        "mlkem768nistp256-sha256",
+        "mlkem1024nistp384-sha384",
     ]
+
+    /// The key exchanges in OpenSSH 10's own order, which is Android's list
+    /// name for name since its 1.25.0 (`05d45d7e`). What libssh2 supports is
+    /// put in this order; anything it has and this list does not goes after,
+    /// in libssh2's order.
+    ///
+    /// Needed since libssh2's development branch ordered its list "by
+    /// strength" (#2757, 10/12/2026): `ecdh-sha2-nistp521` first, so a server
+    /// without ML-KEM would have settled on it instead of the curve25519 that
+    /// 1.11.1 — whose list was this one, less the post-quantum entries — and
+    /// OpenSSH both pick. libssh2 has no sntrup761; the names are here so the
+    /// list is OpenSSH's, and drop out because libssh2 does not report them.
+    static let keyExchangeOrder: [String] = [
+        "mlkem768x25519-sha256",
+        "sntrup761x25519-sha512",
+        "sntrup761x25519-sha512@openssh.com",
+        "curve25519-sha256",
+        "curve25519-sha256@libssh.org",
+        "ecdh-sha2-nistp256",
+        "ecdh-sha2-nistp384",
+        "ecdh-sha2-nistp521",
+        "diffie-hellman-group-exchange-sha256",
+        "diffie-hellman-group16-sha512",
+        "diffie-hellman-group18-sha512",
+        "diffie-hellman-group14-sha256",
+    ]
+
+    /// `supported` in ``keyExchangeOrder``'s order, the rest after it.
+    static func inKeyExchangeOrder(_ supported: [String]) -> [String] {
+        ordered(supported, by: keyExchangeOrder)
+    }
+
+    /// The host key algorithms in libssh2 1.11.1's order, ECDSA first, which
+    /// is what every host key this app has stored so far was chosen by.
+    ///
+    /// libssh2's development branch proposes certificates and then ed25519
+    /// first, as OpenSSH does. Harmless for a new host, and a false alarm for
+    /// every known one: a host's row keeps **one** key line, so a server that
+    /// has both an ECDSA and an ed25519 key — most of them — would present the
+    /// other one, and ``SSHSession`` would show the red "host key changed"
+    /// panel for a server that has not changed at all. Kept as it was until
+    /// the stored key's own algorithm can be put first, which is what OpenSSH
+    /// itself does.
+    static let hostKeyOrder: [String] = [
+        "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521",
+        "ecdsa-sha2-nistp256-cert-v01@openssh.com", "ecdsa-sha2-nistp384-cert-v01@openssh.com",
+        "ecdsa-sha2-nistp521-cert-v01@openssh.com",
+        "ssh-ed25519", "ssh-ed25519-cert-v01@openssh.com",
+        "rsa-sha2-512", "rsa-sha2-256", "rsa-sha2-512-cert-v01@openssh.com", "rsa-sha2-256-cert-v01@openssh.com",
+        "ssh-rsa", "ssh-rsa-cert-v01@openssh.com",
+    ]
+
+    static func inHostKeyOrder(_ supported: [String]) -> [String] {
+        ordered(supported, by: hostKeyOrder)
+    }
+
+    /// `supported` in `order`'s order, with what the order does not name
+    /// after it in libssh2's own.
+    private static func ordered(_ supported: [String], by order: [String]) -> [String] {
+        order.filter(supported.contains) + supported.filter { !order.contains($0) }
+    }
 
     /// Applies the preference lists to a session. Must be called *before* the
     /// handshake, which is when libssh2 sends its algorithm proposal.
@@ -97,8 +165,10 @@ enum SSHAlgorithms {
         legacy: Set<String>,
         allowLegacy: Bool
     ) {
-        let supported = supportedAlgorithms(session: session, method: method)
+        var supported = supportedAlgorithms(session: session, method: method)
         guard !supported.isEmpty else { return }
+        if method == LIBSSH2_METHOD_KEX { supported = inKeyExchangeOrder(supported) }
+        if method == LIBSSH2_METHOD_HOSTKEY { supported = inHostKeyOrder(supported) }
 
         let preference = preference(supported: supported, legacy: legacy, allowLegacy: allowLegacy)
 
