@@ -5,7 +5,8 @@ import SwiftTerm
 import UIKit
 
 /// The terminal's colours: the app's theme underneath, and whatever the host
-/// chose with OSC 4, 10 and 11 on top of it. Android's `bd809ae`.
+/// chose with OSC 4, 10, 11 and 12 on top of it. Android's `bd809ae`, and
+/// `e9462323` for the cursor.
 ///
 /// ## Who does what
 ///
@@ -13,7 +14,9 @@ import UIKit
 /// default text and background for OSC 10 and 11, answers the question forms
 /// (`OSC 11 ; ?` is how an editor finds out whether it is on a light terminal),
 /// and takes the palette back for OSC 104. What it does not have is **110 and
-/// 111**, which put the two defaults back, and those are registered here.
+/// 111**, which put the two defaults back, and those are registered here — and
+/// 112, which it has but answers with its own caret rather than the theme's.
+/// OSC 12 it parses and never shows on iOS; see ``refreshCaret()``.
 ///
 /// ## Why the choices are written down
 ///
@@ -86,6 +89,11 @@ final class TerminalColours {
         terminal.getTerminal().registerOscHandler(code: 111) { [weak self] _ in
             MainActor.assumeIsolated { self?.restoreDefault(foreground: false) }
         }
+        // SwiftTerm has this one, and puts its own default caret back — not the
+        // theme's. Registered to put ours back instead.
+        terminal.getTerminal().registerOscHandler(code: 112) { [weak self] _ in
+            MainActor.assumeIsolated { self?.restoreCursor() }
+        }
     }
 
     /// The theme to draw in. Called on every pass of the host view, so it does
@@ -99,9 +107,12 @@ final class TerminalColours {
         terminal.nativeBackgroundColor = theme.background
         terminal.caretColor = theme.caret
 
+        appliedCaret = theme.caret
+
         if !chosen.isEmpty { replayOwed = true }
         replayIfSafe()
         reportBackground()
+        refreshCaret()
     }
 
     /// Bytes from the host, before they reach the terminal.
@@ -113,6 +124,53 @@ final class TerminalColours {
     func hostBytesApplied() {
         replayIfSafe()
         reportBackground()
+        refreshCaret()
+    }
+
+    /// The caret last set here, so that one nothing changed is not set again
+    /// after every chunk.
+    private var appliedCaret: UIColor?
+
+    /// The cursor: the host's OSC 12 colour if it chose one, else the text
+    /// colour the cursor has always borrowed — the host's text colour if it
+    /// chose one, as Android does (`e9462323`), since a scheme that recoloured
+    /// the text and said nothing about the cursor meant the cursor to follow
+    /// it. Always at the theme caret's alpha, as Android draws it.
+    ///
+    /// ⚠️ OSC 12 is applied **here**, not by SwiftTerm, though SwiftTerm parses
+    /// it. Its parser tells the view through `setCursorColor(source:color:)`,
+    /// and the iOS view implements only the three-argument form, so the call
+    /// lands on the protocol's default, which just stores the colour in
+    /// `Terminal.cursorColor`: on iOS the caret never changed (SwiftTerm
+    /// 1.20, found 01/01/2027 by `HostColourTests`). The default cannot be
+    /// overridden from a subclass — the witness is SwiftTerm's — so the stored
+    /// colour is read back from there.
+    private func refreshCaret() {
+        guard let terminal, let theme else { return }
+        let alpha = theme.caret.cgColor.alpha
+        let wanted: UIColor
+        if chosen.cursor != nil, let cursor = terminal.getTerminal().cursorColor {
+            wanted = UIColor(
+                red: CGFloat(cursor.red) / 65535, green: CGFloat(cursor.green) / 65535,
+                blue: CGFloat(cursor.blue) / 65535, alpha: alpha
+            )
+        } else if chosen.foreground != nil {
+            wanted = terminal.nativeForegroundColor.withAlphaComponent(alpha)
+        } else {
+            wanted = theme.caret
+        }
+        guard wanted != appliedCaret else { return }
+        appliedCaret = wanted
+        terminal.caretColor = wanted
+    }
+
+    /// OSC 112: the host's cursor colour taken back. The terminal's own record
+    /// of it goes too, so a question (`OSC 12 ; ?`) is answered with the
+    /// colour on screen rather than the one withdrawn.
+    private func restoreCursor() {
+        terminal?.getTerminal().cursorColor = nil
+        appliedCaret = nil
+        refreshCaret()
     }
 
     /// Read off the terminal rather than worked out from the spec: SwiftTerm
@@ -155,8 +213,10 @@ struct HostColourChoices: Equatable {
     private(set) var foreground: String?
     /// OSC 11.
     private(set) var background: String?
+    /// OSC 12, the cursor.
+    private(set) var cursor: String?
 
-    var isEmpty: Bool { palette.isEmpty && foreground == nil && background == nil }
+    var isEmpty: Bool { palette.isEmpty && foreground == nil && background == nil && cursor == nil }
 
     /// One OSC string, without its introducer or terminator: `4;1;#ff0000`.
     mutating func take(_ osc: String) {
@@ -177,14 +237,15 @@ struct HostColourChoices: Equatable {
                 }
                 i += 2
             }
-        case 10, 11:
-            // A chain: `10;fg;bg` sets both, each argument belonging to the
-            // next command along. Twelve, the cursor, is SwiftTerm's alone.
+        case 10, 11, 12:
+            // A chain: `10;fg;bg;cursor` sets all three, each argument
+            // belonging to the next command along.
             for (offset, argument) in arguments.enumerated() {
                 guard let spec = Self.colourSpec(argument) else { continue }
                 switch command + offset {
                 case 10: foreground = spec
                 case 11: background = spec
+                case 12: cursor = spec
                 default: break
                 }
             }
@@ -199,6 +260,8 @@ struct HostColourChoices: Equatable {
             foreground = nil
         case 111:
             background = nil
+        case 112:
+            cursor = nil
         default:
             break
         }
@@ -212,6 +275,7 @@ struct HostColourChoices: Equatable {
         }
         if let foreground { out += "\u{1b}]10;\(foreground)\u{07}" }
         if let background { out += "\u{1b}]11;\(background)\u{07}" }
+        if let cursor { out += "\u{1b}]12;\(cursor)\u{07}" }
         return Array(out.utf8)
     }
 

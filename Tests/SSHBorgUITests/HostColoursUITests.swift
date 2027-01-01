@@ -32,9 +32,9 @@ final class HostColoursUITests: XCTestCase {
         terminal.tap()
         Thread.sleep(forTimeInterval: 1)
 
-        // Background a dark blue, palette entry 1 green, then a line in colour
-        // 1 and a line in 196, which is xterm's pure red.
-        app.typeText("printf '\\033]11;#204060\\a\\033]4;1;#00ff00\\a'; clear; "
+        // Background a dark blue, palette entry 1 green, the cursor orange,
+        // then a line in colour 1 and a line in 196, which is xterm's pure red.
+        app.typeText("printf '\\033]11;#204060\\a\\033]4;1;#00ff00\\a\\033]12;#ff8000\\a'; clear; "
                      + "printf '\\033[41m entry 1 \\033[0m \\033[48;5;196m 196 \\033[0m\\n'\n")
         Thread.sleep(forTimeInterval: 2)
         shot("50-host-colours-keyboard")
@@ -44,7 +44,7 @@ final class HostColoursUITests: XCTestCase {
         shot("51-host-colours-after-cd")
 
         // Back to the theme, so the host is left as it was found.
-        app.typeText("printf '\\033]111\\a\\033]104\\a'; exit\n")
+        app.typeText("printf '\\033]111\\a\\033]104\\a\\033]112\\a'; exit\n")
         XCTAssertTrue(row.waitForExistence(timeout: 20), "the host list did not come back after exit")
     }
 

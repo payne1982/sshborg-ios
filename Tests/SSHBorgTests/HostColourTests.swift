@@ -145,6 +145,44 @@ final class HostColourTests: XCTestCase {
         XCTAssertEqual(told, [hostBlue, nil])
     }
 
+    // MARK: - The cursor, OSC 12
+
+    /// The host's cursor colour is the caret's — which SwiftTerm 1.20 alone
+    /// never made it on iOS — it survives a change of theme, and 112 gives
+    /// back the theme's, not SwiftTerm's own default.
+    func testTheCursorColourStaysChosenUntil112() {
+        host("\u{1b}]12;#ff8000\u{07}")
+        XCTAssertEqual(components(terminal.caretColor), [0xff, 0x80, 0x00])
+
+        colours.use(.light)
+        XCTAssertEqual(components(terminal.caretColor), [0xff, 0x80, 0x00], "the theme took the host's cursor away")
+
+        host("\u{1b}]112\u{07}")
+        XCTAssertEqual(terminal.caretColor, TerminalPalette.light.caret, "112 gave back something other than the theme's caret")
+        XCTAssertTrue(colours.chosen.isEmpty)
+    }
+
+    /// With no OSC 12 the cursor borrows the text colour, the host's when it
+    /// chose one, at the caret's alpha; Android's `e9462323`.
+    func testWithoutOSC12TheCursorFollowsTheHostsTextColour() {
+        host("\u{1b}]10;#00ff00\u{07}")
+        XCTAssertEqual(components(terminal.caretColor), [0x00, 0xff, 0x00])
+        XCTAssertEqual(terminal.caretColor.cgColor.alpha, TerminalPalette.dark.caret.cgColor.alpha, accuracy: 0.01)
+
+        host("\u{1b}]110\u{07}")
+        XCTAssertEqual(terminal.caretColor, TerminalPalette.dark.caret)
+    }
+
+    /// The whole chain in one sequence, as xterm reads it.
+    func testTheChainReachesTheCursor() {
+        var chosen = HostColourChoices()
+        chosen.take("10;#111;#222;#333")
+        XCTAssertEqual([chosen.foreground, chosen.background, chosen.cursor], ["#111", "#222", "#333"])
+        XCTAssertTrue(String(decoding: chosen.replay, as: UTF8.self).hasSuffix("\u{1b}]12;#333\u{07}"))
+        chosen.take("112")
+        XCTAssertNil(chosen.cursor)
+    }
+
     // MARK: - Colours 16-255
 
     /// xterm's cube and grey ramp, which is Android's too, on either theme.
@@ -206,6 +244,12 @@ final class HostColourTests: XCTestCase {
     private var cell: (width: Int, height: Int) {
         let size = terminal.getTerminal()
         return (Int(terminal.bounds.width) / size.cols, Int(terminal.bounds.height) / size.rows)
+    }
+
+    private func components(_ color: UIColor) -> [Int] {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return [Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded())]
     }
 
     private func rgb(_ color: SwiftTerm.Color) -> [Int] {
