@@ -101,6 +101,32 @@ enum KnownHostsLine {
         }
     }
 
+    /// What a presented key is, against what a host has pinned.
+    enum Verdict: Equatable {
+        /// A pinned line has this algorithm and this key.
+        case pinned
+        /// A pinned line has this algorithm and another key: the machine we
+        /// trusted says it is now a different one. The red panel.
+        case changed
+        /// Nothing pinned for this algorithm — an identity not seen yet, which
+        /// is what `ssh` and Android treat it as: asked about like any new key.
+        case new
+    }
+
+    /// Android's `KnownHosts.identityChanged`: a key replaces a pinned one only
+    /// if it is the **same algorithm**. A host offering an ed25519 key where
+    /// only an ECDSA one was pinned has not changed its identity; it has shown
+    /// one we have not seen. Until 01/01/2027 iOS called any key that was not
+    /// pinned "changed", so a host whose stored key came from an Android backup
+    /// (JSch prefers ed25519, libssh2 1.11.1 ECDSA) raised the red panel on
+    /// iOS for a server that had changed nothing.
+    static func verdict(storedLine entry: String, algorithm: String, base64Key: String) -> Verdict {
+        let lines = entry.split(whereSeparator: \.isNewline).compactMap { parse(String($0)) }
+        let sameAlgorithm = lines.filter { $0.algorithm == algorithm }
+        if sameAlgorithm.contains(where: { $0.base64Key == base64Key }) { return .pinned }
+        return sameAlgorithm.isEmpty ? .new : .changed
+    }
+
     /// What to store once the person has accepted `arriving`: the line pinned
     /// for that algorithm gives way to it, and every other line is kept.
     ///

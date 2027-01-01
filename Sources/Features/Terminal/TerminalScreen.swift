@@ -44,6 +44,9 @@ struct TerminalScreen: View {
     /// can be put back exactly as it was.
     @State private var keyboardWasUpBeforeLock = false
 
+    /// The connection panel, opened from the ⋮ in the title bar.
+    @State private var isShowingConnection = false
+
     var body: some View {
         WithPerceptionTracking {
             VStack(spacing: 0) {
@@ -69,6 +72,18 @@ struct TerminalScreen: View {
                             manager.close(session)
                         }
                     }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        moreMenu(for: session)
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingConnection) {
+                if let session = manager.selected, let negotiated = session.negotiated {
+                    ConnectionPanel(
+                        negotiated: negotiated,
+                        overMosh: session.isOverMosh,
+                        onDismiss: { isShowingConnection = false }
+                    )
                 }
             }
             // Hidden for the whole screen, not toggled as the bar comes and
@@ -173,6 +188,28 @@ struct TerminalScreen: View {
         withAnimation(.easeOut(duration: 0.2)) { isBarShown = true }
     }
 
+    /// The title bar's overflow: what is worth knowing rather than what is
+    /// worth doing, one entry for now. Disabled until the handshake is over,
+    /// rather than opening a panel of question marks. Android's `835f6cda`.
+    private func moreMenu(for session: TerminalSession) -> some View {
+        Menu {
+            Button(String(localized: .connectionTitle), systemImage: "lock.shield") {
+                isShowingConnection = true
+            }
+            .disabled(session.negotiated == nil)
+        } label: {
+            // Three dots standing up, as Android's overflow draws them.
+            Image(systemName: "ellipsis")
+                .rotationEffect(.degrees(90))
+                .font(.body)
+                .padding(.horizontal, 14)
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
+        }
+        .accessibilityLabel(Text(.terminalMoreCd))
+        .accessibilityIdentifier("terminal-bar-more")
+    }
+
     /// What the navigation bar would have drawn, drawn by us: the way back, the
     /// title, and the way to close the session.
     ///
@@ -210,6 +247,9 @@ struct TerminalScreen: View {
             }
             .accessibilityLabel(Text(.actionClose))
             .accessibilityIdentifier("terminal-bar-close")
+
+            // Last, after the close, where Android puts its overflow.
+            moreMenu(for: session)
         }
         // In an overlay rather than between the two buttons: as a third item in
         // the row it would centre between them, and they are not the same
@@ -219,7 +259,10 @@ struct TerminalScreen: View {
                 .font(.headline)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .padding(.horizontal, 56)
+                // Clear of the back button on one side and of the close and
+                // the ⋮ on the other, the same on both so the title stays
+                // centred.
+                .padding(.horizontal, 96)
                 .allowsHitTesting(false)
         }
         .frame(height: Self.barHeight)

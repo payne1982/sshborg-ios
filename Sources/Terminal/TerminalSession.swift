@@ -57,6 +57,16 @@ final class TerminalSession: Identifiable {
     /// screen draws around the terminal. Nil means the theme's.
     private(set) var hostBackground: UIColor?
 
+    /// What this connection's handshake settled on, for the panel the title
+    /// bar's ⋮ opens. Nil until the handshake is over. A fact about one
+    /// connection, never stored: a host's row says what to ask for, this says
+    /// what was granted. Android's `negotiated()` (`835f6cda`).
+    private(set) var negotiated: SSHSession.Negotiated?
+
+    /// Whether the screen is driven over mosh, for the panel's note that the
+    /// mosh key travelled through this SSH handshake.
+    var isOverMosh: Bool { transport?.screenIsSynchronised == true }
+
     /// Double tap, inverted scrolling, scrollback and pinch, which all act on
     /// the view. Optional only because it needs `self` to exist first.
     @PerceptionIgnored private var touch: TerminalTouchHandling?
@@ -372,6 +382,8 @@ final class TerminalSession: Identifiable {
             approvedHostKeys[info.marker] = info.knownHostsLine
         }
         phase = .connecting
+        // A new handshake settles afresh; until it has, the panel has nothing.
+        negotiated = nil
 
         // The row as it stands now, not as it stood when the tab was opened. A
         // reconnect is a new handshake, and the key it is checked against is the
@@ -960,6 +972,7 @@ final class TerminalSession: Identifiable {
         self.lastDialled = (host: dialled, params: params)
         self.sshSession = session
         self.transport = transport
+        negotiated = await session.negotiated()
         phase = .connected
         // Asked of the transport rather than remembered, so a session that fell
         // back to SSH does not keep the answer the host's switch gave.
@@ -1135,9 +1148,16 @@ final class TerminalSession: Identifiable {
         // dialling it again by itself would only fail the same way, and the
         // panel has a Reconnect for when whatever ssh complained about is fixed.
         endedByRemote = endedCleanly
-        phase = .disconnected(reason: jumpFailed
+        // The handshake goes into a lost connection's copyable detail: a report
+        // that turns on which key exchange or cipher was in use is pasted after
+        // the session it describes is gone. Android's `835f6cda`.
+        var reason = jumpFailed
             ? Self.jumpFailureReason(screenTail: Self.screenTail(of: visibleRows()))
-            : Self.disconnectionReason(for: end))
+            : Self.disconnectionReason(for: end)
+        if case .lost = end, let reasonSoFar = reason, let line = negotiated?.oneLine {
+            reason = reasonSoFar + "\n\n" + line
+        }
+        phase = .disconnected(reason: reason)
 
         // `exit` closes the tab; anything else leaves the panel up.
         //

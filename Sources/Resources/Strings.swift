@@ -138,6 +138,42 @@ extension LocalizedStringResource {
     /// Saturation
     static let colorSaturation = LocalizedStringResource("color_saturation")
 
+    /// classical
+    static let connectionClassical = LocalizedStringResource("connection_classical")
+
+    /// Encryption
+    static let connectionEncryption = LocalizedStringResource("connection_encryption")
+
+    /// Host key
+    static let connectionHostKey = LocalizedStringResource("connection_host_key")
+
+    /// Integrity
+    static let connectionIntegrity = LocalizedStringResource("connection_integrity")
+
+    /// included in the cipher (AEAD)
+    static let connectionIntegrityAead = LocalizedStringResource("connection_integrity_aead")
+
+    /// Key exchange
+    static let connectionKeyExchange = LocalizedStringResource("connection_key_exchange")
+
+    /// The mosh session's key was agreed through this exchange.
+    static let connectionMoshNote = LocalizedStringResource("connection_mosh_note")
+
+    /// no
+    static let connectionNo = LocalizedStringResource("connection_no")
+
+    /// post-quantum
+    static let connectionPostQuantum = LocalizedStringResource("connection_post_quantum")
+
+    /// Strict KEX
+    static let connectionStrictKex = LocalizedStringResource("connection_strict_kex")
+
+    /// Connection
+    static let connectionTitle = LocalizedStringResource("connection_title")
+
+    /// yes
+    static let connectionYes = LocalizedStringResource("connection_yes")
+
     /// Edit Host
     static let editHostTitle = LocalizedStringResource("edit_host_title")
 
@@ -1622,6 +1658,9 @@ extension LocalizedStringResource {
 
     /// Show or hide keyboard
     static let terminalKeyboardCd = LocalizedStringResource("terminal_keyboard_cd")
+
+    /// More
+    static let terminalMoreCd = LocalizedStringResource("terminal_more_cd")
 
     /// No contact for %1$d min — still trying
     static let terminalNoContactMinutes = LocalizedStringResource("terminal_no_contact_minutes")

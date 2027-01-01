@@ -83,6 +83,20 @@ final class SSHIntegrationTests: XCTestCase {
         XCTAssertFalse(alive, "a disconnected session still reported itself alive")
     }
 
+    /// What the handshake settled on is read back from libssh2, and the host
+    /// key it names is the one the session checked.
+    func testWhatWasAgreedIsReadBack() async throws {
+        let target = try target()
+        let session = try await SSHSession.connect(params(target))
+        let negotiated = await session.negotiated()
+        let agreed = try XCTUnwrap(negotiated)
+        print("NEGOTIATED: \(agreed)")
+        XCTAssertNotNil(agreed.keyExchange)
+        XCTAssertEqual(agreed.hostKey, session.hostKey.algorithm)
+        XCTAssertNotNil(agreed.cipherServerToClient)
+        session.disconnect()
+    }
+
     func testRunsACommandAndSeesItsOutput() async throws {
         let target = try target()
         let session = try await SSHSession.connect(params(target))
@@ -147,10 +161,22 @@ final class SSHIntegrationTests: XCTestCase {
         }
     }
 
+    /// What a swapped machine looks like from here: a pinned key of the very
+    /// algorithm the server presents, and not its key. It has to be the same
+    /// algorithm — a pinned key of another one is a new identity, not a
+    /// changed one (`testAKeyOfAnotherAlgorithmIsAskedAboutNotRefused`).
+    private func swappedLine(_ target: Target, marker: String? = nil) async throws -> String {
+        let session = try await SSHSession.connect(params(target))
+        defer { session.disconnect() }
+        var blob = try XCTUnwrap(Data(base64Encoded: session.hostKey.base64Key))
+        blob[blob.count - 1] ^= 0xFF
+        return "\(marker ?? target.host) \(session.hostKey.algorithm) \(blob.base64EncodedString())"
+    }
+
     /// The security-critical case: a key that differs from the stored one.
     func testChangedHostKeyIsRefused() async throws {
         let target = try target()
-        let wrongLine = "\(target.host) ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIWRONGKEYWRONGKEYWRONGKEY"
+        let wrongLine = try await swappedLine(target)
 
         do {
             let session = try await SSHSession.connect(params(target, policy: .requireMatch(wrongLine)))
@@ -158,6 +184,31 @@ final class SSHIntegrationTests: XCTestCase {
             XCTFail("a mismatched host key was accepted")
         } catch SSHError.hostKeyMismatch(let info) {
             XCTAssertFalse(info.base64Key.isEmpty)
+        }
+    }
+
+    /// A host whose only pinned key is of another algorithm than the one it
+    /// presents has not changed: it is asked about, as `ssh` and Android do,
+    /// and not refused with the red panel. Which algorithm a server presents
+    /// depends on the order the client proposes them in, and a key stored from
+    /// an Android backup was chosen by JSch's order, not ours.
+    func testAKeyOfAnotherAlgorithmIsAskedAboutNotRefused() async throws {
+        let target = try target()
+        let probe = try await SSHSession.connect(params(target))
+        let presented = probe.hostKey.algorithm
+        probe.disconnect()
+        let other = presented == "ssh-ed25519"
+            ? "\(target.host) ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA=="
+            : "\(target.host) ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHNvbWVib2R5IGVsc2UncyBrZXkgaGVyZSE="
+
+        do {
+            let session = try await SSHSession.connect(params(target, policy: .requireMatch(other)))
+            session.disconnect()
+            XCTFail("a key nothing was pinned for was taken without asking")
+        } catch SSHError.unknownHostKey(let info) {
+            XCTAssertEqual(info.algorithm, presented)
+        } catch SSHError.hostKeyMismatch {
+            XCTFail("a key of another algorithm was called a changed key")
         }
     }
 
@@ -321,7 +372,7 @@ final class SSHIntegrationTests: XCTestCase {
         let target = try target()
         var params = params(target)
         var wrongHop = hop(target)
-        wrongHop.knownHostsEntry = "\(target.host) ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIWRONGWRONGWRONG"
+        wrongHop.knownHostsEntry = try await swappedLine(target)
         params.jumpHosts = [wrongHop]
 
         do {
@@ -551,7 +602,7 @@ final class SSHIntegrationTests: XCTestCase {
         var params = params(target, policy: .promptIfUnknown)
         params.jumpHosts = [hop(target)]
         let marker = KnownHostsLine.marker(host: target.host, port: target.port)
-        params.approvedHostKeys[marker] = "\(marker) ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHNvbWVib2R5IGVsc2UncyBrZXkgaGVyZSE="
+        params.approvedHostKeys[marker] = try await swappedLine(target, marker: marker)
 
         do {
             let session = try await SSHSession.connect(params)

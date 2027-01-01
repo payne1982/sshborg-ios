@@ -167,6 +167,20 @@ final class HostKeyTests: XCTestCase {
         XCTAssertFalse(KnownHostsLine.matches(storedLine: entry, algorithm: "ssh-ed25519", base64Key: "OTHER"))
     }
 
+    /// Changed means the same algorithm with another key; an algorithm nothing
+    /// is pinned for is new. Android's `KnownHosts.identityChanged`.
+    func testOnlyTheSameAlgorithmCanHaveChanged() {
+        let entry = "h ecdsa-sha2-nistp256 AAAAEC"
+        XCTAssertEqual(KnownHostsLine.verdict(storedLine: entry, algorithm: "ecdsa-sha2-nistp256", base64Key: "AAAAEC"), .pinned)
+        XCTAssertEqual(KnownHostsLine.verdict(storedLine: entry, algorithm: "ecdsa-sha2-nistp256", base64Key: "OTHER"), .changed)
+        XCTAssertEqual(KnownHostsLine.verdict(storedLine: entry, algorithm: "ssh-ed25519", base64Key: "AAAAED"), .new)
+
+        let both = "h ssh-ed25519 AAAAED\nh ecdsa-sha2-nistp256 AAAAEC"
+        XCTAssertEqual(KnownHostsLine.verdict(storedLine: both, algorithm: "ssh-ed25519", base64Key: "AAAAED"), .pinned)
+        XCTAssertEqual(KnownHostsLine.verdict(storedLine: both, algorithm: "ssh-ed25519", base64Key: "OTHER"), .changed)
+        XCTAssertEqual(KnownHostsLine.verdict(storedLine: "", algorithm: "ssh-ed25519", base64Key: "AAAAED"), .new)
+    }
+
     /// Accepting a key replaces that algorithm's line and keeps the others:
     /// accepting one key says nothing about them. Android's `KnownHosts.replacing`.
     func testAcceptingAKeyReplacesOnlyItsOwnAlgorithm() {

@@ -84,6 +84,48 @@ final class FirstConnectionQuestionsTests: XCTestCase {
         session.disconnect()
     }
 
+    /// A host whose only stored key is of another algorithm is asked about as
+    /// a new key, not shown the red "changed" panel — `ssh`'s and Android's
+    /// reading. After accepting, both lines are kept: the stored one says
+    /// nothing false about the other algorithm.
+    func testAKeyOfAnotherAlgorithmIsANewQuestionAndBothAreKept() async throws {
+        var probeParams = SSHConnectionParams(
+            hostname: target.host, port: target.port, username: target.username, auth: .password(target.password)
+        )
+        probeParams.hostKeyPolicy = .acceptOnce
+        let probe = try await SSHSession.connect(probeParams)
+        let presented = probe.hostKey.algorithm
+        probe.disconnect()
+
+        let marker = KnownHostsLine.marker(host: target.host, port: target.port)
+        let otherLine = presented == "ssh-ed25519"
+            ? "\(marker) ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA=="
+            : "\(marker) ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRoZSBvdGhlciBhbGdvcml0aG0ncyBrZXkhISE="
+        var host = Host(label: "two keys", hostname: target.host, username: target.username)
+        host.port = target.port
+        host.knownHostsEntry = otherLine
+        let saved = try await hosts.save(host)
+
+        let session = TerminalSession(host: saved, hosts: hosts, keys: keys)
+        await session.connect()
+        guard case .needsHostKeyApproval(let info, let isChange) = session.phase else {
+            return XCTFail("a key nothing was stored for was not asked about: \(session.phase)")
+        }
+        XCTAssertFalse(isChange, "a key of another algorithm was shown as a changed key")
+        XCTAssertEqual(info.algorithm, presented)
+
+        await session.connect(acceptHostKey: true)
+        if case .needsPassword = session.phase { await session.connect(password: target.password) }
+        guard case .connected = session.phase else {
+            return XCTFail("accepting the new key did not connect: \(session.phase)")
+        }
+        session.disconnect()
+
+        let entry = try await hosts.fetch(id: saved.id!)?.knownHostsEntry ?? ""
+        XCTAssertTrue(entry.contains(otherLine), "the other algorithm's line was dropped: \(entry)")
+        XCTAssertTrue(entry.contains(info.knownHostsLine), "the accepted key was not stored: \(entry)")
+    }
+
     /// A key that has changed, accepted, **replaces** the old one: the next
     /// connection asks nothing.
     ///
@@ -96,7 +138,19 @@ final class FirstConnectionQuestionsTests: XCTestCase {
         var host = Host(label: "rebuilt", hostname: target.host, username: target.username)
         host.port = target.port
         let marker = KnownHostsLine.marker(host: target.host, port: target.port)
-        host.knownHostsEntry = "\(marker) ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRoZSBrZXkgYmVmb3JlIHRoZSByZWJ1aWxkISEh"
+        // The key before the rebuild: the algorithm the server presents, with
+        // a key it does not have. The same algorithm, because a key of another
+        // one is a new identity rather than a changed one, and is asked about
+        // as new — `KnownHostsLine.verdict`.
+        var probeParams = SSHConnectionParams(
+            hostname: target.host, port: target.port, username: target.username, auth: .password(target.password)
+        )
+        probeParams.hostKeyPolicy = .acceptOnce
+        let probe = try await SSHSession.connect(probeParams)
+        var before = try XCTUnwrap(Data(base64Encoded: probe.hostKey.base64Key))
+        before[before.count - 1] ^= 0xFF
+        host.knownHostsEntry = "\(marker) \(probe.hostKey.algorithm) \(before.base64EncodedString())"
+        probe.disconnect()
         let saved = try await hosts.save(host)
 
         let first = TerminalSession(host: saved, hosts: hosts, keys: keys)
@@ -119,10 +173,9 @@ final class FirstConnectionQuestionsTests: XCTestCase {
             KnownHostsLine.matches(storedLine: entry, algorithm: info.algorithm, base64Key: info.base64Key),
             "the accepted key was not stored: \(entry)"
         )
-        // Contained, not equal: the key stored before was for another algorithm
-        // here, and a line for another algorithm is kept beside the accepted one,
-        // as Android's `KnownHosts.replacing` keeps it — accepting one key says
-        // nothing about the others.
+        // Contained, not equal, as a line for another algorithm would be kept
+        // beside the accepted one, as Android's `KnownHosts.replacing` keeps it —
+        // accepting one key says nothing about the others.
         XCTAssertTrue(entry.contains(info.knownHostsLine), entry)
 
         // And the next connection is not asked again.
