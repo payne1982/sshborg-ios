@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class StackCheckTests: XCTestCase {
 
-    /// Fails CI if any of the three dependencies stops linking or initialising.
+    /// Fails CI if any of the dependencies stops linking or initialising.
     func testWholeStackInitialises() {
         for outcome in StackCheck.runAll() {
             XCTAssertTrue(outcome.ok, "\(outcome.component) failed to initialise: \(outcome.detail)")
@@ -39,6 +39,23 @@ final class StackCheckTests: XCTestCase {
         XCTAssertTrue(
             version >= (1, 11, 1),
             "libssh2 >= 1.11.1 required, found \(outcome.detail)"
+        )
+    }
+
+    /// Pins OpenSSL at 4.1.1, the release 1.7.0 moved to.
+    ///
+    /// 3.5 is the least libssh2 needs for mlkem768x25519-sha256; 1.6 shipped
+    /// 3.6.2. openssl-spm packs the two lines differently (4.x is a
+    /// framework, which is why libssh2-spm forwards its headers), so a
+    /// resolver falling back to 3.x would break more than the version
+    /// number; this says which one it was.
+    func testOpenSSLIsAtLeast4_1_1() {
+        let outcome = StackCheck.checkOpenSSL()
+        XCTAssertTrue(outcome.ok, outcome.detail)
+        let version = StackCheck.openSSLVersion
+        XCTAssertTrue(
+            version >= (4, 1, 1),
+            "OpenSSL >= 4.1.1 required, found \(outcome.detail)"
         )
     }
 }

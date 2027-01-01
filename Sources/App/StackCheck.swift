@@ -3,6 +3,7 @@
 import CSSH2
 import Foundation
 import GRDB
+import OpenSSL
 import SwiftTerm
 import UIKit
 
@@ -25,7 +26,7 @@ enum StackCheck {
     }
 
     static func runAll() -> [Outcome] {
-        [checkLibssh2(), checkGRDB(), checkSwiftTerm()]
+        [checkLibssh2(), checkOpenSSL(), checkGRDB(), checkSwiftTerm()]
     }
 
     /// Initialises libssh2 and reads back its compiled version.
@@ -44,6 +45,19 @@ enum StackCheck {
             return Outcome(component: "libssh2", detail: "libssh2_version() is NULL", ok: false)
         }
         return Outcome(component: "libssh2", detail: String(cString: version), ok: true)
+    }
+
+    /// Reads back the OpenSSL that libssh2, SSHSigner and the mosh cipher
+    /// were linked against: its version text, and the number to compare.
+    static func checkOpenSSL() -> Outcome {
+        guard let text = OpenSSL_version(OPENSSL_VERSION) else {
+            return Outcome(component: "OpenSSL", detail: "OpenSSL_version() is NULL", ok: false)
+        }
+        return Outcome(component: "OpenSSL", detail: String(cString: text), ok: true)
+    }
+
+    static var openSSLVersion: (major: Int, minor: Int, patch: Int) {
+        (Int(OPENSSL_version_major()), Int(OPENSSL_version_minor()), Int(OPENSSL_version_patch()))
     }
 
     /// Opens an in-memory database and queries the SQLite version.

@@ -20,7 +20,7 @@ let package = Package(
         .library(name: "CSSH2", targets: ["CSSH2"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/Lakr233/openssl-spm.git", from: "3.6.0"),
+        .package(url: "https://github.com/Lakr233/openssl-spm.git", from: "4.1.1"),
     ],
     targets: [
         .target(
@@ -57,7 +57,10 @@ let package = Package(
                 .define("LIBSSH2_RC4_ENABLE"),
                 .define("LIBSSH2_CAST_ENABLE"),
 
-                // Crypto backend
+                // Crypto backend. openssl-spm 4.x packages OpenSSL as
+                // libssl.framework, so <openssl/evp.h> has to be forwarded to
+                // <libssl/openssl/evp.h>; the headers doing that are here.
+                .headerSearchPath("openssl-framework-headers"),
                 .define("HAVE_LIBSSL"),
                 .define("LIBSSH2_OPENSSL"),
 
