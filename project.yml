@@ -85,11 +85,17 @@ packages:
     # So: the newest stable 1.x, any later 1.x that is not that line, and never
     # 1.99 by accident. Moving to 1.99/2.0 is its own piece of work — it changes
     # the API the terminal, the oracle and the screen snapshots all use.
-    minVersion: 1.20.0
+    #
+    # 1.21.0 (01/12/2026) is the floor since 1.7.0: it hardens what the
+    # terminal does with bytes from the far end — image decoders, Kitty
+    # graphics, parser buffers, CSI t, an out-of-range read when reflowing
+    # narrower, OSC 104 indices — and a cached resolution would otherwise
+    # have kept 1.20.0 indefinitely.
+    minVersion: 1.21.0
     maxVersion: 1.99.0
   GRDB:
     url: https://github.com/groue/GRDB.swift
-    from: 7.11.1
+    from: 7.12.1
   # libssh2 built from source with the OpenSSL backend and zlib.
   # Product: CSSH2. Defines HAVE_SYS_UN_H, which agent forwarding needs for the
   # in-process UNIX socket agent.
