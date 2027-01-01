@@ -38,3 +38,6 @@ BUILD-MAC.md
 
 # Planning and session notes — kept locally, not published
 PIANO.md
+
+# OpenSSL, built by Vendor/openssl/build.sh on the Mac
+Vendor/openssl/libssl.xcframework/

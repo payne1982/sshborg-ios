@@ -52,11 +52,15 @@ git clone https://github.com/payne1982/sshborg-ios.git
 cd sshborg-ios
 
 brew install xcodegen
+Vendor/openssl/build.sh      # OpenSSL from the official release, once
 xcodegen generate
 open SSHBorg.xcodeproj
 ```
 
-The first build compiles libssh2 and OpenSSL from source and takes a while.
+`Vendor/openssl/build.sh` downloads the OpenSSL release, checks it against the
+SHA-256 pinned in the script, and builds it for the iPhone and the simulator;
+it takes several minutes and only needs running again when OpenSSL moves. The
+first Xcode build then compiles libssh2 from source and takes a while too.
 With Xcode 26, SwiftTerm's Metal shaders also need the Metal toolchain, a
 separate component: `xcodebuild -downloadComponent MetalToolchain`.
 
@@ -112,7 +116,7 @@ scripts/        source checks and the Android string importer
 
 ## Dependencies
 
-- [libssh2](https://libssh2.org) via [libssh2-spm](https://github.com/Lakr233/libssh2-spm), with OpenSSL — SSH protocol implementation. Chosen over the pure-Swift libraries, which do not support RSA. OpenSSL also provides the AES-128-OCB that Mosh encrypts with; the rest of Mosh is written here, with no further dependency.
+- [libssh2](https://libssh2.org), from its development branch in `Vendor/libssh2-spm` (packaging after [libssh2-spm](https://github.com/Lakr233/libssh2-spm)), with [OpenSSL](https://openssl-library.org) built from the official release in `Vendor/openssl` — SSH protocol implementation. Chosen over the pure-Swift libraries, which do not support RSA. OpenSSL also provides the AES-128-OCB that Mosh encrypts with; the rest of Mosh is written here, with no further dependency.
 - [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) — terminal emulator
 - [GRDB](https://github.com/groue/GRDB.swift) — local database, with the same schema as the Android app
 - [Perception](https://github.com/pointfreeco/swift-perception) — Swift Observation on iOS 16, which is why view bodies are wrapped in `WithPerceptionTracking`
@@ -171,4 +175,4 @@ application store carries the same rights as a copy from this repository.
 
 The permission can be granted because every dependency is permissively
 licensed — SwiftTerm and GRDB under MIT, libssh2 under BSD-3-Clause, OpenSSL
-3.x under Apache-2.0 — so the GPL-covered work has a single copyright holder.
+under Apache-2.0 — so the GPL-covered work has a single copyright holder.

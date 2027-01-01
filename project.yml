@@ -100,10 +100,9 @@ packages:
   # Product: CSSH2. Defines HAVE_SYS_UN_H, which agent forwarding needs for the
   # in-process UNIX socket agent.
   #
-  # The vendored package pulls OpenSSL from openssl-spm with `from: 4.1.1`.
-  # libssh2's development branch is tested upstream against OpenSSL 4.0 and
-  # 4.1, and 3.5 or later is what gives it ML-KEM. SSHBorgTests pins the
-  # runtime floor.
+  # The vendored package takes OpenSSL from Vendor/openssl. libssh2's
+  # development branch is tested upstream against OpenSSL 4.0 and 4.1, and
+  # 3.5 or later is what gives it ML-KEM. SSHBorgTests pins the runtime floor.
   CSSH2:
     # EXPERIMENT (V1_DEV_LIBSSH2): libssh2 from its development branch, for
     # mlkem768x25519-sha256. See Vendor/libssh2-spm/README.md. The release
@@ -111,15 +110,14 @@ packages:
     #   url: https://github.com/Lakr233/libssh2-spm
     #   from: 2.0.3
     path: Vendor/libssh2-spm
-  # Already in the graph as libssh2's crypto backend; declared here so Swift can
-  # import it too. Agent forwarding has to sign with an RSA key held as OpenSSH
-  # stores it — n, e, d, p, q and no dp/dq — which SecKey cannot load, so
-  # SSHSigner uses OpenSSL's bignums instead of growing its own. The version
-  # range matches libssh2-spm's exactly, so SPM resolves one shared checkout and
-  # the binary gains nothing.
+  # OpenSSL 4.1.1, built from the official release by Vendor/openssl/build.sh
+  # (run it once on the Mac; the xcframework is not in git). libssh2's crypto
+  # backend, and imported by the app too: agent forwarding has to sign with an
+  # RSA key held as OpenSSH stores it — n, e, d, p, q and no dp/dq — which
+  # SecKey cannot load, and mosh encrypts with AES-128-OCB. Until 1.7.0 this
+  # was Lakr233/openssl-spm's prebuilt binary. See Vendor/openssl/README.md.
   OpenSSL:
-    url: https://github.com/Lakr233/openssl-spm
-    from: 4.1.1
+    path: Vendor/openssl
   # Swift's Observation framework, back-ported. @Observable is iOS 17, and it is
   # the only thing that kept the deployment target there.
   #

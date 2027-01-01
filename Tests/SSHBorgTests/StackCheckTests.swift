@@ -45,10 +45,8 @@ final class StackCheckTests: XCTestCase {
     /// Pins OpenSSL at 4.1.1, the release 1.7.0 moved to.
     ///
     /// 3.5 is the least libssh2 needs for mlkem768x25519-sha256; 1.6 shipped
-    /// 3.6.2. openssl-spm packs the two lines differently (4.x is a
-    /// framework, which is why libssh2-spm forwards its headers), so a
-    /// resolver falling back to 3.x would break more than the version
-    /// number; this says which one it was.
+    /// 3.6.2. Vendor/openssl/build.sh pins the release; this catches an
+    /// xcframework left over from an older run of it.
     func testOpenSSLIsAtLeast4_1_1() {
         let outcome = StackCheck.checkOpenSSL()
         XCTAssertTrue(outcome.ok, outcome.detail)
