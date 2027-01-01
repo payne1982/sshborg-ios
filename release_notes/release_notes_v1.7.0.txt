@@ -1,0 +1,70 @@
+<en-US>
+• Post-quantum security: with OpenSSH 9.9 and later, connections now use the hybrid ML-KEM key exchange. The new ⋮ menu in the title bar shows what each connection uses under Connection.
+• Mouse: a mouse or trackpad can click, drag, hover and scroll in programs that ask for it. With “Mouse clicks with touch” in Settings, or the “Tap as click” key on the bar, a tap can click too.
+• A host can set the terminal’s palette, default colours and cursor colour (OSC 4, 10, 11, 12), and they stay when the theme changes. The 256 colours are the standard ones again.
+• Mosh through a bastion: logging out of the far host closes the session, and a failed jump says why. The last screen before a mosh session ends is no longer lost.
+• A server presenting a new type of host key is asked about as a new key, not reported as a changed one.
+</en-US>
+<it-IT>
+• Sicurezza post-quantistica: con OpenSSH 9.9 e successivi le connessioni usano ora lo scambio di chiavi ibrido ML-KEM. Il nuovo menu ⋮ nella barra del titolo mostra in Connessione cosa usa ogni collegamento.
+• Mouse: mouse e trackpad possono cliccare, trascinare, passare sopra e scorrere nei programmi che lo richiedono. Con “Click del mouse con il tocco” nelle Impostazioni, o il tasto “Tocco come click” sulla barra, anche il tocco può cliccare.
+• Un host può impostare la tavolozza, i colori predefiniti e il colore del cursore (OSC 4, 10, 11, 12), e restano anche quando cambia il tema. I 256 colori sono di nuovo quelli standard.
+• Mosh via bastione: uscire dall’host finale chiude la sessione, e un salto fallito dice perché. L’ultima schermata prima della fine di una sessione mosh non va più persa.
+• Un server che presenta un nuovo tipo di chiave host viene chiesto come chiave nuova, invece di essere segnalato come chiave cambiata.
+</it-IT>
+<de-DE>
+• Post-Quanten-Sicherheit: Mit OpenSSH 9.9 und neuer nutzen Verbindungen jetzt den hybriden ML-KEM-Schlüsselaustausch. Das neue ⋮-Menü in der Titelleiste zeigt unter „Verbindung“, was jede Verbindung verwendet.
+• Maus: Maus oder Trackpad können in Programmen, die das anfordern, klicken, ziehen, darüberfahren und scrollen. Mit „Mausklicks per Tippen“ in den Einstellungen oder der Taste „Tippen als Klick“ in der Leiste kann auch ein Tippen klicken.
+• Ein Host kann Palette, Standardfarben und Cursorfarbe festlegen (OSC 4, 10, 11, 12); sie bleiben auch beim Wechsel des Designs. Die 256 Farben sind wieder die Standardfarben.
+• Mosh über Bastion: Abmelden vom Zielhost beendet die Sitzung, und ein fehlgeschlagener Sprung nennt den Grund. Der letzte Bildschirm vor dem Ende einer Mosh-Sitzung geht nicht mehr verloren.
+• Ein Server, der einen neuen Typ von Host-Schlüssel vorlegt, wird als neuer Schlüssel erfragt statt als geänderter gemeldet.
+</de-DE>
+<es-ES>
+• Seguridad poscuántica: con OpenSSH 9.9 y posteriores, las conexiones usan ahora el intercambio de claves híbrido ML-KEM. El nuevo menú ⋮ de la barra de título muestra en Conexión lo que usa cada conexión.
+• Ratón: un ratón o un trackpad pueden hacer clic, arrastrar, pasar por encima y desplazarse en los programas que lo piden. Con «Clics de ratón con el toque» en Ajustes, o la tecla «Toque como clic» de la barra, también un toque puede hacer clic.
+• Un host puede fijar la paleta, los colores por defecto y el color del cursor (OSC 4, 10, 11, 12), y se mantienen al cambiar el tema. Los 256 colores vuelven a ser los estándar.
+• Mosh por bastión: salir del host final cierra la sesión, y un salto fallido dice por qué. La última pantalla antes de que termine una sesión mosh ya no se pierde.
+• Un servidor que presenta un nuevo tipo de clave de host se pregunta como clave nueva, en lugar de señalarse como clave cambiada.
+</es-ES>
+<fr-FR>
+• Sécurité post-quantique : avec OpenSSH 9.9 et plus récent, les connexions utilisent désormais l’échange de clés hybride ML-KEM. Le nouveau menu ⋮ de la barre de titre indique dans Connexion ce qu’utilise chaque connexion.
+• Souris : une souris ou un trackpad peuvent cliquer, glisser, survoler et faire défiler dans les programmes qui le demandent. Avec « Clics de souris au toucher » dans les Réglages, ou la touche « Toucher comme clic » de la barre, un toucher peut aussi cliquer.
+• Un hôte peut définir la palette, les couleurs par défaut et la couleur du curseur (OSC 4, 10, 11, 12), et elles restent quand le thème change. Les 256 couleurs sont de nouveau les couleurs standard.
+• Mosh via bastion : se déconnecter de l’hôte final ferme la session, et un rebond échoué dit pourquoi. Le dernier écran avant la fin d’une session mosh n’est plus perdu.
+• Un serveur qui présente un nouveau type de clé d’hôte est proposé comme une nouvelle clé, au lieu d’être signalé comme une clé modifiée.
+</fr-FR>
+<pt-PT>
+• Segurança pós-quântica: com o OpenSSH 9.9 e posteriores, as ligações usam agora a troca de chaves híbrida ML-KEM. O novo menu ⋮ na barra de título mostra em Ligação o que cada ligação usa.
+• Rato: um rato ou trackpad pode clicar, arrastar, passar por cima e deslocar nos programas que o pedem. Com «Cliques do rato com o toque» nas Definições, ou a tecla «Toque como clique» na barra, também um toque pode clicar.
+• Um host pode definir a paleta, as cores predefinidas e a cor do cursor (OSC 4, 10, 11, 12), e mantêm-se quando o tema muda. As 256 cores voltam a ser as padrão.
+• Mosh via bastião: sair do host final fecha a sessão, e um salto falhado diz porquê. O último ecrã antes do fim de uma sessão mosh já não se perde.
+• Um servidor que apresenta um novo tipo de chave de host é perguntado como chave nova, em vez de ser assinalado como chave alterada.
+</pt-PT>
+<uk>
+• Постквантовий захист: з OpenSSH 9.9 і новішими з'єднання тепер використовують гібридний обмін ключами ML-KEM. Нове меню ⋮ у рядку заголовка показує в розділі «З'єднання», що використовує кожне з'єднання.
+• Миша: миша або трекпад можуть клікати, перетягувати, наводити й прокручувати в програмах, які цього просять. З «Кліки миші дотиком» у Параметрах або клавішею «Дотик як клік» на панелі клікати може й дотик.
+• Хост може задати палітру, типові кольори та колір курсора (OSC 4, 10, 11, 12), і вони лишаються після зміни теми. 256 кольорів знову стандартні.
+• Mosh через бастіон: вихід із кінцевого хоста закриває сеанс, а невдалий перехід пояснює причину. Останній екран перед завершенням сеансу mosh більше не губиться.
+• Сервер, що показує новий тип ключа хоста, запитується як новий ключ, а не позначається як змінений.
+</uk>
+<ru-RU>
+• Постквантовая защита: с OpenSSH 9.9 и новее соединения теперь используют гибридный обмен ключами ML-KEM. Новое меню ⋮ в строке заголовка показывает в разделе «Соединение», что использует каждое соединение.
+• Мышь: мышь или трекпад могут щёлкать, перетаскивать, наводить и прокручивать в программах, которые это запрашивают. С «Щелчки мыши касанием» в Настройках или клавишей «Касание как щелчок» на панели щёлкать может и касание.
+• Хост может задать палитру, цвета по умолчанию и цвет курсора (OSC 4, 10, 11, 12), и они сохраняются при смене темы. 256 цветов снова стандартные.
+• Mosh через бастион: выход с конечного хоста закрывает сеанс, а неудачный переход объясняет причину. Последний экран перед завершением сеанса mosh больше не теряется.
+• Сервер, предъявляющий новый тип ключа хоста, запрашивается как новый ключ, а не помечается как изменённый.
+</ru-RU>
+<zh-CN>
+• 后量子安全：对于 OpenSSH 9.9 及更新版本，连接现在使用混合 ML-KEM 密钥交换。标题栏中新的 ⋮ 菜单会在“连接”中显示每个连接所用的算法。
+• 鼠标：在请求鼠标的程序中，鼠标或触控板可以点击、拖动、悬停和滚动。在设置中打开“用点按进行鼠标点击”，或使用按键栏上的“点按当作点击”键，点按也能点击。
+• 主机可以设置终端的调色板、默认颜色和光标颜色（OSC 4、10、11、12），切换主题后依然保留。256 色重新使用标准颜色。
+• 通过跳板机使用 Mosh：从目标主机登出会关闭会话，跳转失败时会说明原因。Mosh 会话结束前的最后一屏不再丢失。
+• 服务器出示新类型的主机密钥时，会作为新密钥询问，而不再报告为密钥已更改。
+</zh-CN>
+<ja-JP>
+• 耐量子セキュリティ：OpenSSH 9.9 以降では、接続にハイブリッド ML-KEM 鍵交換を使うようになりました。タイトルバーの新しい ⋮ メニューの「接続」で、各接続が使っている方式を確認できます。
+• マウス：マウスを求めるプログラムでは、マウスやトラックパッドでクリック、ドラッグ、ホバー、スクロールができます。設定の「タップでマウスクリック」またはバーの「タップをクリックに」キーで、タップでもクリックできます。
+• ホストがパレット、既定の色、カーソルの色（OSC 4、10、11、12）を設定でき、テーマを切り替えても保たれます。256 色は再び標準の色になりました。
+• 踏み台経由の Mosh：接続先ホストからログアウトするとセッションが閉じ、踏み台からの接続に失敗したときは理由を表示します。Mosh セッション終了直前の画面が失われなくなりました。
+• 新しい種類のホスト鍵を示すサーバーは、変更された鍵として警告されるのではなく、新しい鍵として確認されます。
+</ja-JP>
