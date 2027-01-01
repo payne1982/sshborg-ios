@@ -811,6 +811,40 @@ final class SSHSession: @unchecked Sendable {
         }
     }
 
+    /// What the handshake settled on, read from libssh2 rather than assumed
+    /// from what was offered. Android's `Negotiated` (`b1887b6a`).
+    struct Negotiated: Equatable, Sendable {
+        var keyExchange: String?
+        var hostKey: String?
+        var cipherClientToServer: String?
+        var cipherServerToClient: String?
+        var macClientToServer: String?
+        var macServerToClient: String?
+
+        /// Whether the key exchange resists a quantum computer: a hybrid with
+        /// ML-KEM or Streamlined NTRU Prime beside its X25519.
+        var isPostQuantum: Bool {
+            guard let keyExchange else { return false }
+            return keyExchange.hasPrefix("mlkem") || keyExchange.hasPrefix("sntrup")
+        }
+    }
+
+    func negotiated() async -> Negotiated? {
+        try? await withRawSession { session in
+            func method(_ type: Int32) -> String? {
+                libssh2_session_methods(session, type).map { String(cString: $0) }
+            }
+            return Negotiated(
+                keyExchange: method(LIBSSH2_METHOD_KEX),
+                hostKey: method(LIBSSH2_METHOD_HOSTKEY),
+                cipherClientToServer: method(LIBSSH2_METHOD_CRYPT_CS),
+                cipherServerToClient: method(LIBSSH2_METHOD_CRYPT_SC),
+                macClientToServer: method(LIBSSH2_METHOD_MAC_CS),
+                macServerToClient: method(LIBSSH2_METHOD_MAC_SC)
+            )
+        }
+    }
+
     /// Frees a channel whose Swift object has gone without being closed.
     ///
     /// On the queue, like every other libssh2 call, and only while this session

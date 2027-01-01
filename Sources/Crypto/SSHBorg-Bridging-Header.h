@@ -16,16 +16,17 @@
 // different key and the file simply will not open. What libssh2 ships is the
 // OpenBSD source that OpenSSH itself uses.
 //
-// The risk accepted: a private symbol could be renamed upstream. The version is
-// pinned to libssh2 1.11.1 and a rename would fail the link immediately, and
-// there is a test that decrypts a real ssh-keygen key to catch a behavioural
-// change.
-int _libssh2_bcrypt_pbkdf(const char *pass,
-                          size_t passlen,
-                          const uint8_t *salt,
-                          size_t saltlen,
-                          uint8_t *key,
-                          size_t keylen,
-                          unsigned int rounds);
+// The risk accepted: a private symbol could be renamed upstream — and it was.
+// 1.11.1 called it `_libssh2_bcrypt_pbkdf`; the development branch this build
+// takes libssh2 from calls it `ssh2_bcrypt_pbkdf`, same signature, and the link
+// failed at once, as this comment said it would. There is a test that decrypts
+// a real ssh-keygen key to catch a behavioural change.
+int ssh2_bcrypt_pbkdf(const char *pass,
+                      size_t passlen,
+                      const uint8_t *salt,
+                      size_t saltlen,
+                      uint8_t *key,
+                      size_t keylen,
+                      unsigned int rounds);
 
 #endif /* SSHBORG_BRIDGING_HEADER_H */

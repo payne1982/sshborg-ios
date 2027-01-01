@@ -83,6 +83,23 @@ final class SSHIntegrationTests: XCTestCase {
         XCTAssertFalse(alive, "a disconnected session still reported itself alive")
     }
 
+    /// The exchange actually agreed with a real server, read back from libssh2:
+    /// post-quantum against an OpenSSH that has ML-KEM (9.9 and later), which
+    /// is what libssh2's development branch was taken in for. Printed in full,
+    /// because the first thing to change if a build loses ML-KEM is this line.
+    func testTheKeyExchangeAgreedIsPostQuantum() async throws {
+        let target = try target()
+        let session = try await SSHSession.connect(params(target))
+        let negotiated = await session.negotiated()
+        let agreed = try XCTUnwrap(negotiated)
+        print("NEGOTIATED: \(agreed)")
+        XCTAssertEqual(agreed.keyExchange, "mlkem768x25519-sha256")
+        XCTAssertTrue(agreed.isPostQuantum)
+        XCTAssertEqual(agreed.cipherClientToServer, "chacha20-poly1305@openssh.com",
+                       "the cipher libssh2 proposes first, as 1.11.1 did")
+        session.disconnect()
+    }
+
     func testRunsACommandAndSeesItsOutput() async throws {
         let target = try target()
         let session = try await SSHSession.connect(params(target))
