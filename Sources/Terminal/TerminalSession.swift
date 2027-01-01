@@ -496,9 +496,13 @@ final class TerminalSession: Identifiable {
             // user retype it after a dropped Wi-Fi packet would be its own
             // annoyance.
             passwordForThisAttempt = nil
-            phase = .failed(detail)
+            phase = .failed(params.handshakeTrace.appended(to: detail))
         } catch {
-            phase = .failed(error.localizedDescription)
+            // The handshake goes with it: a connection that never opened has
+            // no negotiated algorithms to report, so without it the detail is
+            // an error and nothing about what the two sides were trying to
+            // agree on. Android's `b49effec`.
+            phase = .failed(params.handshakeTrace.appended(to: error.localizedDescription))
         }
     }
 

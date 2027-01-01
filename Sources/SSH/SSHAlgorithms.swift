@@ -140,11 +140,28 @@ enum SSHAlgorithms {
 
     /// Applies the preference lists to a session. Must be called *before* the
     /// handshake, which is when libssh2 sends its algorithm proposal.
-    static func applyPreferences(to session: OpaquePointer, allowLegacy: Bool) {
-        apply(to: session, method: LIBSSH2_METHOD_KEX, legacy: legacyKeyExchanges, allowLegacy: allowLegacy)
+    ///
+    /// Returns what was proposed for the key exchange and the ciphers, for the
+    /// handshake trace; and notes there, as JSch does, when the post-quantum
+    /// exchange this build is meant to have is missing — the only visible sign
+    /// of a silent downgrade.
+    @discardableResult
+    static func applyPreferences(
+        to session: OpaquePointer, allowLegacy: Bool, trace: HandshakeTrace? = nil
+    ) -> (keyExchanges: String?, ciphers: String?) {
+        let kex = apply(to: session, method: LIBSSH2_METHOD_KEX, legacy: legacyKeyExchanges, allowLegacy: allowLegacy)
         apply(to: session, method: LIBSSH2_METHOD_HOSTKEY, legacy: legacyHostKeys, allowLegacy: allowLegacy)
-        apply(to: session, method: LIBSSH2_METHOD_CRYPT_CS, legacy: legacyCiphers, allowLegacy: allowLegacy)
+        let ciphers = apply(to: session, method: LIBSSH2_METHOD_CRYPT_CS, legacy: legacyCiphers, allowLegacy: allowLegacy)
         apply(to: session, method: LIBSSH2_METHOD_CRYPT_SC, legacy: legacyCiphers, allowLegacy: allowLegacy)
+
+        if let trace {
+            if let kex { trace.add("client proposal: KEX algorithms: \(kex)") }
+            if let ciphers { trace.add("client proposal: ciphers c2s: \(ciphers)") }
+            if !(kex ?? "").split(separator: ",").contains("mlkem768x25519-sha256") {
+                trace.add("mlkem768x25519-sha256 is not available.")
+            }
+        }
+        return (kex, ciphers)
     }
 
     /// What to propose, given what libssh2 supports.
@@ -159,14 +176,15 @@ enum SSHAlgorithms {
         return allowLegacy ? modern + deprecated : modern
     }
 
+    @discardableResult
     private static func apply(
         to session: OpaquePointer,
         method: Int32,
         legacy: Set<String>,
         allowLegacy: Bool
-    ) {
+    ) -> String? {
         var supported = supportedAlgorithms(session: session, method: method)
-        guard !supported.isEmpty else { return }
+        guard !supported.isEmpty else { return nil }
         if method == LIBSSH2_METHOD_KEX { supported = inKeyExchangeOrder(supported) }
         if method == LIBSSH2_METHOD_HOSTKEY { supported = inHostKeyOrder(supported) }
 
@@ -175,11 +193,13 @@ enum SSHAlgorithms {
         // Never propose an empty list: that would fail the handshake outright.
         // It cannot happen with the libssh2 this app ships, which always has
         // modern algorithms for every method.
-        guard !preference.isEmpty else { return }
+        guard !preference.isEmpty else { return nil }
 
-        _ = preference.joined(separator: ",").withCString {
+        let list = preference.joined(separator: ",")
+        _ = list.withCString {
             libssh2_session_method_pref(session, method, $0)
         }
+        return list
     }
 
     enum Method {

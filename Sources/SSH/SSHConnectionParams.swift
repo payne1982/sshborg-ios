@@ -178,6 +178,12 @@ struct SSHConnectionParams {
     /// Interval between keepalive packets. Matches the Android
     /// `ServerAliveInterval` of 30 seconds.
     var keepAliveInterval: TimeInterval = 30
+
+    /// What the handshake of this attempt proposed, heard and agreed, for the
+    /// detail of a connection that never opened. A new one with every set of
+    /// parameters, so it can never show another attempt's negotiation; the
+    /// hops of a chain share their target's. See ``HandshakeTrace``.
+    var handshakeTrace = HandshakeTrace()
 }
 
 // MARK: - Parsing

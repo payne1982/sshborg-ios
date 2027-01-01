@@ -122,6 +122,9 @@ final class SSHSession: @unchecked Sendable {
     /// password to the wrong server.
     static func connect(_ params: SSHConnectionParams) async throws -> SSHSession {
         let queue = DispatchQueue(label: "com.sshborg.ssh.\(params.hostname)")
+        // A reconnection can reuse the parameters; its trace starts empty, so
+        // it never shows the previous attempt's negotiation.
+        params.handshakeTrace.reset()
 
         return try await withCheckedThrowingContinuation { continuation in
             queue.async {
@@ -164,6 +167,8 @@ final class SSHSession: @unchecked Sendable {
                 username: hop.username ?? params.username,
                 auth: hop.auth ?? params.auth
             )
+            // One attempt, one trace: a chain that fails at a hop says so.
+            hopParams.handshakeTrace = params.handshakeTrace
             // A key the person approved for this machine during this
             // connection comes first, and must match exactly: it is the answer to
             // a question about *this* hop, and it may be the approval of a key
@@ -298,9 +303,15 @@ final class SSHSession: @unchecked Sendable {
         // Must be attached before the handshake: it is the first thing to put
         // bytes on the wire.
         tunnel?.attach(to: session, context: context.takeUnretainedValue())
-        SSHAlgorithms.applyPreferences(to: session, allowLegacy: params.allowLegacyCiphers)
+        SSHAlgorithms.applyPreferences(
+            to: session, allowLegacy: params.allowLegacyCiphers, trace: params.handshakeTrace
+        )
 
-        guard libssh2_session_handshake(session, socket) == 0 else {
+        let handshake = libssh2_session_handshake(session, socket)
+        // Read whatever the handshake got as far as, before a failure frees the
+        // session: the server's version line, and what was agreed.
+        recordHandshake(of: session, in: params.handshakeTrace)
+        guard handshake == 0 else {
             throw SSHError.fromSession(session, fallback: "handshake failed")
         }
 
@@ -368,6 +379,25 @@ final class SSHSession: @unchecked Sendable {
     }
 
     // MARK: - Host key
+
+    /// The handshake trace's second half, with JSch's labels: what the server
+    /// calls itself, and each algorithm agreed as far as the handshake got.
+    private static func recordHandshake(of session: OpaquePointer, in trace: HandshakeTrace) {
+        if let banner = libssh2_session_banner_get(session) {
+            trace.add("Remote version string: \(String(cString: banner))")
+        }
+        let agreed: [(Int32, String)] = [
+            (LIBSSH2_METHOD_KEX, "kex: algorithm: "),
+            (LIBSSH2_METHOD_HOSTKEY, "kex: host key algorithm: "),
+            (LIBSSH2_METHOD_CRYPT_SC, "kex: server->client cipher: "),
+            (LIBSSH2_METHOD_CRYPT_CS, "kex: client->server cipher: "),
+        ]
+        for (method, label) in agreed {
+            if let name = libssh2_session_methods(session, method) {
+                trace.add(label + String(cString: name))
+            }
+        }
+    }
 
     private static func readHostKey(session: OpaquePointer, host: String, port: Int) throws -> HostKeyInfo {
         var length = 0

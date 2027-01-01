@@ -163,7 +163,9 @@ final class SFTPModel {
         } catch SSHError.hostKeyMismatch(let info) {
             phase = .needsHostKeyApproval(info, isChange: true)
         } catch {
-            phase = .failed(error.localizedDescription)
+            // As in the terminal: an attempt that never opened has nothing
+            // negotiated to show, so the handshake trace is what there is.
+            phase = .failed(params.handshakeTrace.appended(to: error.localizedDescription))
         }
     }
 
